@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      # The pure core: type safety, the 82 tests, and the ≥80% coverage gate.
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test (with coverage gate)
+        run: npm run coverage
+
+      # The web app compiles with no live secrets (config is read at request time, so the build
+      # needs only the always-required placeholders, run in mock mode).
+      - name: Build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: "http://localhost"
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon"
+          SUPABASE_SERVICE_ROLE_KEY: "service-role"
+          NEXT_PUBLIC_TRACK_URL: "http://localhost:3000"
+          RAZORPAY_MODE: "mock"
+          NOTIFY_MODE: "mock"
+          INDIA_POST_MODE: "mock"
+        run: npm run build
