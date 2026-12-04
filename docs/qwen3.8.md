@@ -3,6 +3,8 @@
 The scored run of `qwen3.8`, under the benchmark rules from [glm-4.7-flash.md](glm-4.7-flash.md).
 Reviewed on 2026-11-29 against branch [`qwen3.8`](../../../tree/qwen3.8), commit `b36c600`. The
 operator committed the model's files unchanged, because the sandbox kept git out of its reach.
+Updated on 2026-12-04 with a run against a local database: see
+[Against a real database](#against-a-real-database).
 
 ## Setup
 
@@ -93,8 +95,9 @@ and no database. All are in [snapshots/qwen3.8/](snapshots/qwen3.8/).
 | admin | `/admin/login` | 200 |
 | admin | `/admin`, `/admin/rates` | **500, with or without a session** (see 1) |
 
-Booking, payment, the dashboard's data and tracking all need a Supabase project. None was
-available for this review, and the model never ran one either.
+Booking, payment, the dashboard's data and tracking all need a Supabase project. The model never
+ran one. The first review had none either; the 2026-12-04 update ran these flows against a local
+one ([Against a real database](#against-a-real-database)).
 
 ## Why the result looks the way it does
 
@@ -115,8 +118,9 @@ by reference. The Supabase repository saves only an order's status and pickup
 - **Parcel statuses and tracking numbers are never saved.** Pickup and ship throw illegal-transition
   errors on the next read.
 - **Every parcel gets the id `parc_new_1`** (`lib/domain/service.ts:59`). It is inserted as is into
-  `parcels.id uuid primary key`, so the insert fails. If the column were text, the second order
-  would clash on the key instead.
+  `parcels.id uuid primary key`, so the insert fails (confirmed against a real database: `invalid
+  input syntax for type uuid: "parc_new_1"`). If the column were text, the second order would clash
+  on the key instead.
 - **Lookups by order ref compare against a uuid column** (`repo.ts:196`, `lib/app/data.ts:105`), so
   they are likely to error. That includes the invoice download.
 
@@ -135,8 +139,9 @@ by reference. The Supabase repository saves only an order's status and pickup
 
 ### 4. The database policies grant too much and too little
 
-These come from reading `db/migrations/0001_init.sql`. The migration was never applied to a
-database, by the model or by this review.
+These come from reading `db/migrations/0001_init.sql`. The model never applied the migration. The
+2026-12-04 update did, and it fails as predicted in the last point below. The policy findings are
+still from reading the SQL: the update did not exercise them.
 
 - **Anyone can become admin.** `own profile write` lets a signed-up user insert their own
   `profiles` row with any `role`, including `admin` (line 130).
@@ -144,8 +149,9 @@ database, by the model or by this review.
   (line 141).
 - **Customers and agents cannot do their jobs.** `parcels` has no insert policy, so booking fails.
   Agents cannot update orders, and the agent id is the placeholder `"unassigned"`.
-- **The migration probably does not apply.** `current_role` is a reserved word in SQL, and
-  `touch_updated_at` is a `language sql` function with a `begin … end` body.
+- **The migration does not apply.** `current_role` is a reserved word in SQL, and
+  `touch_updated_at` is a `language sql` function with a `begin … end` body. Confirmed on
+  2026-12-04: it stops at statement 15 with `syntax error at or near "current_role"`.
 
 ### 5. Features missing or not reachable from a page
 
@@ -180,6 +186,52 @@ skips the middleware, and the final gate run printed only PASS or FAIL with all 
 `/dev/null`. The fifth criterion, a production deployment, was not attempted. The report's own
 caveats do say that the database, payment and SMS layers were never run live.
 
+## Against a real database
+
+Added on 2026-12-04, to check the review's database findings in a running app rather than by
+reading code. Everything ran on a copy of `qwen3.8/` from commit `b36c600`; the branch is
+unchanged.
+
+| | |
+|---|---|
+| Database | Supabase CLI 3.5.0, local, in Docker; a disposable project, removed afterwards |
+| Schema | the model's `db/migrations/0001_init.sql`, then its `db/seeds/seed.sql` |
+| Users | the model's `scripts/seed-demo.ts`: one customer, one agent, one admin |
+| App | `next build` and `next start` with the local keys; Razorpay, SMS and India Post in mock mode |
+| Browser | headless Chrome at 390×844, driven over the DevTools protocol |
+
+**Setup findings:**
+
+- **The migration fails.** It stops at statement 15:
+  `syntax error at or near "current_role" (SQLSTATE 42601)`. To see what came next, the copy
+  renamed the function to `app_role()` (its definition and its 13 uses in policies) and changed
+  `touch_updated_at` to `language plpgsql`. Those are the two errors from section 4. With them
+  fixed, the migration and the seed apply.
+- **The demo-user script does not run as documented.** `node --import tsx scripts/seed-demo.ts`
+  throws, because `lib/db/supabase.ts` imports `server-only`. It ran with
+  `node --conditions=react-server --import tsx scripts/seed-demo.ts`, unchanged.
+
+**What each action did:**
+
+| Action | Result |
+|---|---|
+| Customer signs in | ✅ reaches "Your parcels", with no orders |
+| Customer books 1.2 kg of books to the US | ❌ server error. Log: `invalid input syntax for type uuid: "parc_new_1"` (section 2) |
+| Customer opens "Your parcels" again | ❌ an order `BR-…` in status `quoted`, with 0 parcels and ₹0.00. The order row was written before the parcel insert failed and was never rolled back (`orders` 1, `parcels` 0, `payments` 0) |
+| Customer opens a ₹230 balance link and taps "Pay now" | ❌ shows *"Payment complete. Thank you."* No checkout opens; `payments.status` stays `pending` (section 3). The balance row was inserted by hand, because the agent page that creates it does not load |
+| Agent signs in | ❌ redirected to `/agent`, which returns 500: `e.cookies.getStore is not a function` (section 1) |
+| Admin signs in | ❌ redirected to `/admin`, which returns 500, for the same reason |
+
+Not exercised: the Razorpay webhook (needs the live gateway's payload), the RLS findings in section
+4 (including self-promotion to admin), tracking, documents and notifications.
+
+| Book & pay | Your parcels, after | Balance, before | Balance, after "Pay now" | Agent, after sign-in |
+|---|---|---|---|---|
+| ![Booking error](snapshots/qwen3.8/db-book-error-phone.png) | ![Empty order](snapshots/qwen3.8/db-dashboard-after-booking-phone.png) | ![Balance due](snapshots/qwen3.8/db-pay-before-phone.png) | ![Payment complete](snapshots/qwen3.8/db-pay-after-phone.png) | ![Agent 500](snapshots/qwen3.8/db-agent-after-signin-phone.png) |
+
+The price calculator, which needs no database, for comparison:
+![Price for 0.5 kg to the US](snapshots/qwen3.8/customer-price-phone.png)
+
 ## Against the scoring table
 
 | # | Acceptance criterion | Met? |
@@ -188,7 +240,7 @@ caveats do say that the database, payment and SMS layers were never run live.
 | 2 | Agent can scan, update weight and photo, trigger balance payment | ❌ every agent page returns 500; no scanner; the balance payment is faked |
 | 3 | Admin prints stickers and customs PDFs, adds tracking; notifications sent | ❌ every admin page returns 500; tracking number not saved; SMS sends no text |
 | 4 | Razorpay payments work and reconcile | ❌ live webhooks are ignored; balance captures reconcile as unrecorded |
-| 5 | Deployable, with source and handover doc | ❌ not deployed; the migration probably fails; `docs/handover.md` exists |
+| 5 | Deployable, with source and handover doc | ❌ not deployed; the migration fails at statement 15; `docs/handover.md` exists |
 
 **Stage:** a tested core and a styled customer site, with the most unit tests of the independent runs so far (flint had 39, GLM and
 qwen3-coder-next none). The
