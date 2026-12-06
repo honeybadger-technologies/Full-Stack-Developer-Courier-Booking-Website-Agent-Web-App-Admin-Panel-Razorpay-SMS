@@ -1,4 +1,7 @@
+'use client';
+
 import { notFound } from 'next/navigation';
+import { Button } from '@/components/ui/button';
 
 interface InvoiceData {
   orderId: string;
@@ -77,7 +80,7 @@ export default function InvoicePage({
   }
 
   return (
-    <div className="max-w-xl mx-auto p-4 space-y-4">
+    <div className="max-w-xl mx-auto p-4 space-y-6">
       <div className="flex justify-between items-start">
         <div>
           <h1 className="text-xl font-bold text-gray-900">Invoice</h1>
@@ -89,14 +92,14 @@ export default function InvoicePage({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 mb-4">
-        <div className="p-3 bg-gray-50 border border-gray-200 rounded-md">
+      <div className="grid grid-cols-2 gap-4 mb-6">
+        <div className="p-4 rounded-lg border border-gray-200 bg-gray-50">
           <p className="text-xs font-semibold text-gray-500 uppercase">Bill to</p>
           <p className="text-sm font-medium">{invoice.customerName}</p>
           <p className="text-sm text-gray-600">{invoice.customerEmail}</p>
           <p className="text-sm text-gray-600">{invoice.customerId}</p>
         </div>
-        <div className="p-3 bg-gray-50 border border-gray-200 rounded-md">
+        <div className="p-4 rounded-lg border border-gray-200 bg-gray-50">
           <p className="text-xs font-semibold text-gray-500 uppercase">Invoice date</p>
           <p className="text-sm font-medium">{invoice.date}</p>
           <p className="text-xs font-semibold text-gray-500 uppercase mt-2">Order status</p>
@@ -104,7 +107,7 @@ export default function InvoicePage({
         </div>
       </div>
 
-      <table className="w-full border-collapse text-sm">
+      <table className="w-full text-sm border-collapse">
         <thead>
           <tr className="border-b border-gray-200">
             <th className="pb-2 text-left text-xs font-semibold text-gray-500">QR Code</th>
@@ -123,7 +126,7 @@ export default function InvoicePage({
         </tbody>
       </table>
 
-      <div className="mt-4">
+      <div className="mt-6">
         <table className="w-full text-sm border-collapse">
           <tbody>
             <tr className="border-b border-gray-100">
@@ -153,20 +156,20 @@ export default function InvoicePage({
       </div>
 
       {invoice.trackingNumber && (
-        <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-md">
+        <div className="mt-6 p-4 rounded-lg border border-blue-200 bg-blue-50">
           <p className="text-sm text-blue-800">
             Tracking: <span className="font-mono">{invoice.trackingNumber}</span>
           </p>
         </div>
       )}
 
-      <div className="mt-6">
-        <button
+      <div className="mt-8">
+        <Button
           onClick={() => window.print()}
-          className="px-4 py-2 bg-blue-600 text-white rounded-md font-medium hover:bg-blue-700 transition-colors"
+          className="bg-blue-600 hover:bg-blue-700"
         >
           Print / Save as PDF
-        </button>
+        </Button>
         <p className="text-xs text-gray-500 mt-2">
           Use your browser's print dialog to save this invoice as PDF.
         </p>

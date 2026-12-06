@@ -1,6 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
 
 export default function LoginPage() {
   const [phone, setPhone] = useState('');
@@ -64,85 +67,96 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="max-w-sm mx-auto p-4 space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-gray-900">Sign in</h1>
+    <div className="max-w-md mx-auto py-12 px-4 sm:px-6 lg:px-8">
+      <div className="text-center mb-8">
+        <Link href="/" className="flex items-center gap-2">
+          <span className="text-xl font-bold text-blue-600">HB</span>
+          <span className="font-bold text-gray-900 tracking-tight">CourierBooking</span>
+        </Link>
+        <h2 className="mt-4 text-2xl font-bold text-gray-900">Sign in</h2>
         <p className="text-sm text-gray-600">
           We'll send an OTP to your phone number
         </p>
       </div>
 
       {success && (
-        <div className="p-3 bg-green-50 border border-green-200 rounded-md text-sm text-green-700">
+        <div className="mb-6 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700">
           {success}
         </div>
       )}
 
       {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">
+        <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {error}
         </div>
       )}
 
-      <form onSubmit={step === 'phone' ? requestOtp : verifyOtp} className="space-y-3">
-        {step === 'phone' ? (
-          <>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Phone number
-              </label>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+91 98765 43210"
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loading || !phone}
-              className="w-full px-4 py-2 bg-blue-600 text-white rounded-md font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
-            >
-              {loading ? 'Sending...' : 'Send OTP'}
-            </button>
-          </>
-        ) : (
-          <>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                OTP
-              </label>
-              <input
-                type="text"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value)}
-                maxLength={6}
-                placeholder="123456"
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loading || otp.length !== 6}
-              className="w-full px-4 py-2 bg-blue-600 text-white rounded-md font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
-            >
-              {loading ? 'Verifying...' : 'Verify OTP'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setStep('phone')}
-              className="w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-md font-medium hover:bg-gray-50 transition-colors"
-            >
-              Change phone number
-            </button>
-          </>
-        )}
-      </form>
+      <Card>
+        <form onSubmit={step === 'phone' ? requestOtp : verifyOtp} className="p-6 space-y-4">
+          {step === 'phone' ? (
+            <>
+              <div>
+                <Label>Phone number</Label>
+                <Input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
+                />
+              </div>
+              <Button
+                type="submit"
+                disabled={loading || !phone}
+                className="w-full"
+              >
+                {loading ? 'Sending...' : 'Send OTP'}
+              </Button>
+            </>
+          ) : (
+            <>
+              <div>
+                <Label>OTP</Label>
+                <Input
+                  type="text"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  maxLength={6}
+                  placeholder="123456"
+                />
+              </div>
+              <Button
+                type="submit"
+                disabled={loading || otp.length !== 6}
+                className="w-full"
+              >
+                {loading ? 'Verifying...' : 'Verify OTP'}
+              </Button>
+              <Button
+                type="button"
+                onClick={() => setStep('phone')}
+                variant="outline"
+                className="w-full"
+              >
+                Change phone number
+              </Button>
+            </>
+          )}
+        </form>
+      </Card>
 
-      <p className="text-xs text-gray-500 text-center">
+      <p className="mt-6 text-xs text-gray-500 text-center">
         OTP flow is sandbox/test mode. In production this integrates with MSG91 DLT-approved templates.
       </p>
     </div>
   );
 }
+
+function Label({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <label className={`block text-sm font-medium text-gray-700 mb-1 ${className || ''}`}>
+      {children}
+    </label>
+  );
+}
+
+import Link from 'next/link';

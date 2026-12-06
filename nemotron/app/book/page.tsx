@@ -1,6 +1,10 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 type Country = { code: string; label: string };
 
@@ -28,9 +32,7 @@ export default function PriceCalculator() {
     total: string;
   } | null>(null);
   const [booking, setBooking] = useState(false);
-  const [bookedOrder, setBookedOrder] = useState<{ orderId: string; status: string } | null>(
-    null,
-  );
+  const [bookedOrder, setBookedOrder] = useState<{ orderId: string; status: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const calculate = useCallback(async () => {
@@ -112,118 +114,125 @@ export default function PriceCalculator() {
   }, [weightKg, country, customerId, result]);
 
   return (
-    <div className="max-w-sm mx-auto p-4 space-y-4">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-xl font-bold text-gray-900">Price Calculator</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Price Calculator</h1>
         <p className="text-sm text-gray-600">
           India Post rate + admin margin + 18% GST
         </p>
       </div>
 
-      <div className="space-y-3">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Weight (kg)
-          </label>
-          <input
-            type="number"
-            step="0.1"
-            min="0.1"
-            value={weightKg}
-            onChange={(e) => setWeightKg(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-        </div>
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <Card className="p-5">
+          <div className="space-y-4">
+            <div>
+              <Label>Weight (kg)</Label>
+              <Input
+                type="number"
+                step="0.1"
+                min="0.1"
+                value={weightKg}
+                onChange={(e) => setWeightKg(e.target.value)}
+                placeholder="0.5"
+              />
+            </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Destination country
-          </label>
-          <select
-            value={country}
-            onChange={(e) => setCountry(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          >
-            {COUNTRIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </div>
+            <div>
+              <Label>Destination country</Label>
+              <select
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                className="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm ring-1 ring-inset ring-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:text-sm"
+              >
+                {COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Customer ID
-          </label>
-          <input
-            value={customerId}
-            onChange={(e) => setCustomerId(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-        </div>
+            <div>
+              <Label>Customer ID</Label>
+              <Input
+                value={customerId}
+                onChange={(e) => setCustomerId(e.target.value)}
+              />
+            </div>
 
-        <button
-          onClick={calculate}
-          disabled={loading}
-          className="w-full px-4 py-2 bg-blue-600 text-white rounded-md font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
-        >
-          {loading ? 'Calculating...' : 'Calculate Price'}
-        </button>
+            <Button
+              onClick={calculate}
+              disabled={loading}
+              className="w-full"
+            >
+              {loading ? 'Calculating...' : 'Calculate Price'}
+            </Button>
+          </div>
+        </Card>
+
+        {error && (
+          <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        {result && (
+          <Card className="p-5">
+            <div className="space-y-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">India Post base</span>
+                <span className="font-mono">{result.basePaise / 100}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">Admin margin</span>
+                <span className="font-mono">{result.marginPaise / 100}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">Subtotal</span>
+                <span className="font-mono">{result.subtotalPaise / 100}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">GST (18%)</span>
+                <span className="font-mono">{result.gstPaise / 100}</span>
+              </div>
+              <div className="flex justify-between pt-2 border-t border-gray-200">
+                <span className="text-base font-bold text-gray-900">Total</span>
+                <span className="text-lg font-bold text-blue-600">{result.total}</span>
+              </div>
+            </div>
+          </Card>
+        )}
+
+        {result && !bookedOrder && (
+          <div className="col-span-full">
+            <Button
+              onClick={book}
+              disabled={booking}
+              className="w-full bg-green-600 hover:bg-green-700"
+            >
+              {booking ? 'Booking...' : 'Book this shipment'}
+            </Button>
+          </div>
+        )}
+
+        {bookedOrder && (
+          <Card className="p-4 border-green-200 bg-green-50">
+            <h3 className="text-sm font-bold text-green-800 mb-1">Order created</h3>
+            <p className="text-sm text-green-700">
+              Order ID: <span className="font-mono">{bookedOrder.orderId}</span>
+            </p>
+            <p className="text-sm text-green-700">Status: {bookedOrder.status}</p>
+          </Card>
+        )}
       </div>
-
-      {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">
-          {error}
-        </div>
-      )}
-
-      {result && (
-        <div className="p-4 bg-gray-50 border border-gray-200 rounded-md">
-          <div className="flex justify-between text-sm mb-1">
-            <span className="text-gray-600">India Post base</span>
-            <span className="font-mono">{result.basePaise / 100}</span>
-          </div>
-          <div className="flex justify-between text-sm mb-1">
-            <span className="text-gray-600">Admin margin</span>
-            <span className="font-mono">{result.marginPaise / 100}</span>
-          </div>
-          <div className="flex justify-between text-sm mb-1">
-            <span className="text-gray-600">Subtotal</span>
-            <span className="font-mono">{result.subtotalPaise / 100}</span>
-          </div>
-          <div className="flex justify-between text-sm mb-1">
-            <span className="text-gray-600">GST (18%)</span>
-            <span className="font-mono">{result.gstPaise / 100}</span>
-          </div>
-          <div className="flex justify-between pt-2 border-t border-gray-200">
-            <span className="text-base font-bold text-gray-900">Total</span>
-            <span className="text-lg font-bold text-blue-600">{result.total}</span>
-          </div>
-        </div>
-      )}
-
-      {result && !bookedOrder && (
-        <div className="mt-4">
-          <button
-            onClick={book}
-            disabled={booking}
-            className="w-full px-4 py-2 bg-green-600 text-white rounded-md font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-green-700 transition-colors"
-          >
-            {booking ? 'Booking...' : 'Book this shipment'}
-          </button>
-        </div>
-      )}
-
-      {bookedOrder && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-md">
-          <h3 className="text-sm font-bold text-green-800 mb-1">Order created</h3>
-          <p className="text-sm text-green-700">
-            Order ID: <span className="font-mono">{bookedOrder.orderId}</span>
-          </p>
-          <p className="text-sm text-green-700">Status: {bookedOrder.status}</p>
-        </div>
-      )}
     </div>
+  );
+}
+
+function Label({ children, ...props }: { children: React.ReactNode; className?: string }) {
+  return (
+    <label className="block text-sm font-medium text-gray-700 mb-1" {...props}>
+      {children}
+    </label>
   );
 }

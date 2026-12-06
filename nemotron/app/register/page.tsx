@@ -1,6 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
+import Link from 'next/link';
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
@@ -40,85 +44,88 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="max-w-sm mx-auto p-4 space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-gray-900">Create account</h1>
-        <p className="text-sm text-gray-600">
-          Join our courier platform
-        </p>
+    <div className="max-w-md mx-auto py-12 px-4 sm:px-6 lg:px-8">
+      <div className="text-center mb-8">
+        <Link href="/" className="flex items-center gap-2">
+          <span className="text-xl font-bold text-blue-600">HB</span>
+          <span className="font-bold text-gray-900 tracking-tight">CourierBooking</span>
+        </Link>
+        <h2 className="mt-4 text-2xl font-bold text-gray-900">Create account</h2>
+        <p className="text-sm text-gray-600">Join our courier platform</p>
       </div>
 
       {success && (
-        <div className="p-3 bg-green-50 border border-green-200 rounded-md text-sm text-green-700">
+        <div className="mb-6 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700">
           {success}
         </div>
       )}
 
       {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">
+        <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {error}
         </div>
       )}
 
-      <form onSubmit={register} className="space-y-3">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Full name
-          </label>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Rahul Sharma"
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-        </div>
+      <Card>
+        <form onSubmit={register} className="p-6 space-y-4">
+          <div>
+            <Label>Full name</Label>
+            <Input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Rahul Sharma"
+            />
+          </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Phone number
-          </label>
-          <input
-            type="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="+91 98765 43210"
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-        </div>
+          <div>
+            <Label>Phone number</Label>
+            <Input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+91 98765 43210"
+            />
+          </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Email address
-          </label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="rahul@example.com"
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-        </div>
+          <div>
+            <Label>Email address</Label>
+            <Input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="rahul@example.com"
+            />
+          </div>
 
-        <button
-          type="submit"
-          disabled={loading || !name || !phone || !email}
-          className="w-full px-4 py-2 bg-blue-600 text-white rounded-md font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
-        >
-          {loading ? 'Creating...' : 'Create account'}
-        </button>
-      </form>
+          <Button
+            type="submit"
+            disabled={loading || !name || !phone || !email}
+            className="w-full"
+          >
+            {loading ? 'Creating...' : 'Create account'}
+          </Button>
+        </form>
+      </Card>
 
-      <p className="text-sm text-center text-gray-600">
+      <p className="mt-6 text-center text-gray-600">
         Already have an account?{' '}
-        <a href="/login" className="text-blue-600 hover:underline">
+        <Link href="/login" className="font-medium text-blue-600 hover:text-blue-500">
           Sign in
-        </a>
+        </Link>
       </p>
 
       <p className="text-xs text-gray-500 text-center">
         Registration is sandbox/test mode. No real accounts are created.
       </p>
     </div>
+  );
+}
+
+function Label({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <label className={`block text-sm font-medium text-gray-700 mb-1 ${className || ''}`}>
+      {children}
+    </label>
   );
 }

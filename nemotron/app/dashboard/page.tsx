@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 
 interface Order {
   id: string;
@@ -14,11 +16,8 @@ interface Order {
 export default function DashboardPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // In production this fetches the customer's orders from Supabase.
-    // Sandbox mode: return demo data.
     setOrders([
       {
         id: 'ORD-DEMO-001',
@@ -48,41 +47,26 @@ export default function DashboardPage() {
   }, []);
 
   return (
-    <div className="max-w-2xl mx-auto p-4 space-y-4">
+    <div className="space-y-8">
       <div className="flex justify-between items-start">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Dashboard</h1>
-          <p className="text-sm text-gray-600">
-            Your bookings and tracking
-          </p>
+          <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+          <p className="text-sm text-gray-600">Your bookings and tracking</p>
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">
-          {error}
-        </div>
-      )}
-
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <div className="p-4 bg-gray-50 border border-gray-200 rounded-md">
-          <p className="text-xs text-gray-500 uppercase font-semibold">Total orders</p>
-          <p className="text-2xl font-bold">{orders.length}</p>
-        </div>
-        <div className="p-4 bg-gray-50 border border-gray-200 rounded-md">
-          <p className="text-xs text-gray-500 uppercase font-semibold">Delivered</p>
-          <p className="text-2xl font-bold text-green-600">
-            {orders.filter((o) => o.status === 'delivered').length}
-          </p>
-        </div>
-        <div className="p-4 bg-gray-50 border border-gray-200 rounded-md">
-          <p className="text-xs text-gray-500 uppercase font-semibold">In transit</p>
-          <p className="text-2xl font-bold text-blue-600">
-            {orders.filter(
-              (o) => o.status === 'shipped' || o.status === 'picked_up',
-            ).length}
-          </p>
-        </div>
+        <StatCard title="Total orders" value={orders.length} />
+        <StatCard
+          title="Delivered"
+          value={orders.filter((o) => o.status === 'delivered').length}
+          variant="success"
+        />
+        <StatCard
+          title="In transit"
+          value={orders.filter((o) => o.status === 'shipped' || o.status === 'picked_up').length}
+          variant="info"
+        />
       </div>
 
       <div>
@@ -90,56 +74,78 @@ export default function DashboardPage() {
         {loading ? (
           <p className="text-gray-500">Loading orders...</p>
         ) : orders.length === 0 ? (
-          <p className="text-gray-500">No orders yet. <a href="/book">Book your first shipment</a>.</p>
+          <Card className="p-8 text-center">
+            <p className="text-gray-500">No orders yet.</p>
+            <p className="text-sm text-gray-600 mt-2">
+              <a href="/book" className="text-blue-600 hover:underline font-medium">
+                Book your first shipment
+              </a>
+            </p>
+          </Card>
         ) : (
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-gray-200">
-                <th className="pb-2 text-xs font-semibold text-gray-500">Order ID</th>
-                <th className="pb-2 text-xs font-semibold text-gray-500">Destination</th>
-                <th className="pb-2 text-xs font-semibold text-gray-500">Amount</th>
-                <th className="pb-2 text-xs font-semibold text-gray-500">Status</th>
-                <th className="pb-2 text-xs font-semibold text-gray-500">Date</th>
-                <th className="pb-2 text-xs font-semibold text-gray-500">Tracking</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.map((order) => (
-                <tr key={order.id} className="border-b border-gray-100 hover:bg-gray-50">
-                  <td className="py-3 font-mono text-sm">{order.id}</td>
-                  <td className="py-3 text-sm">{order.destinationCountry}</td>
-                  <td className="py-3 text-sm font-mono">
-                    {(order.totalPaise / 100).toFixed(2)}
-                  </td>
-                  <td className="py-3 text-sm">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                        order.status === 'delivered'
-                          ? 'bg-green-100 text-green-700'
-                          : order.status === 'shipped'
-                            ? 'bg-blue-100 text-blue-700'
-                            : order.status === 'picked_up'
-                              ? 'bg-yellow-100 text-yellow-700'
-                              : 'bg-gray-100 text-gray-700'
-                      }`}
-                    >
-                      {order.status.replace('_', ' ')}
-                    </span>
-                  </td>
-                  <td className="py-3 text-sm">{new Date(order.createdAt).toLocaleDateString()}</td>
-                  <td className="py-3 text-sm">
-                    {order.trackingNumber ? (
-                      <span className="font-mono">{order.trackingNumber}</span>
-                    ) : (
-                      <span className="text-gray-400">—</span>
-                    )}
-                  </td>
+          <div className="overflow-hidden rounded-lg border border-gray-200">
+            <table className="w-full text-sm text-left">
+              <thead>
+                <tr className="bg-gray-50 border-b border-gray-200">
+                  <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Order ID</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Destination</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Amount</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Status</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Date</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Tracking</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {orders.map((order) => (
+                  <tr key={order.id} className="hover:bg-gray-50">
+                    <td className="px-4 py-3 font-mono">{order.id}</td>
+                    <td className="px-4 py-3">{order.destinationCountry}</td>
+                    <td className="px-4 py-3 font-mono">
+                      {(order.totalPaise / 100).toFixed(2)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge
+                        variant={
+                          order.status === 'delivered'
+                            ? 'success'
+                            : order.status === 'shipped'
+                              ? 'info'
+                              : order.status === 'picked_up'
+                                ? 'warning'
+                                : 'default'
+                        }
+                      >
+                        {order.status.replace('_', ' ')}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3">
+                      {new Date(order.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs">
+                      {order.trackingNumber || '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>
+  );
+}
+
+function StatCard({ title, value, variant }: { title: string; value: number; variant?: 'success' | 'info' | 'default' }) {
+  const colors = {
+    success: 'bg-green-50 border-green-200 text-green-700',
+    info: 'bg-blue-50 border-blue-200 text-blue-700',
+    default: 'bg-gray-50 border-gray-200 text-gray-700',
+  };
+
+  return (
+    <Card className={`p-4 border ${colors[variant || 'default']}`}>
+      <p className="text-xs font-semibold text-gray-500 uppercase">{title}</p>
+      <p className="text-2xl font-bold">{value}</p>
+    </Card>
   );
 }

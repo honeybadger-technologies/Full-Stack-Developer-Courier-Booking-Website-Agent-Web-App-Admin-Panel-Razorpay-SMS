@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { Card } from '@/components/ui/card';
 
 interface TrackingData {
   orderId: string;
@@ -64,51 +65,32 @@ const DEMO_TRACKING: Record<string, TrackingData> = {
 export default function TrackingPage({
   params,
 }: { params: { ref: string } }) {
-  const { ref } = params;
-  const tracking = DEMO_TRACKING[ref as string];
+  const tracking = DEMO_TRACKING[params.ref];
 
   if (!tracking) {
     notFound();
   }
 
   return (
-    <div className="max-w-2xl mx-auto p-4 space-y-4">
+    <div className="space-y-8">
       <div className="flex justify-between items-start">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Track Order</h1>
+          <h1 className="text-2xl font-bold text-gray-900">Track Order</h1>
           <p className="text-sm text-gray-600">{tracking.orderId}</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="p-3 bg-gray-50 border border-gray-200 rounded-md">
-          <p className="text-xs text-gray-500 uppercase font-semibold">Status</p>
-          <p className="text-sm font-semibold text-gray-900 capitalize">
-            {tracking.status.replace('_', ' ')}
-          </p>
-        </div>
-        <div className="p-3 bg-gray-50 border border-gray-200 rounded-md">
-          <p className="text-xs text-gray-500 uppercase font-semibold">Destination</p>
-          <p className="text-sm font-semibold">{tracking.destinationCountry}</p>
-        </div>
-        <div className="p-3 bg-gray-50 border border-gray-200 rounded-md">
-          <p className="text-xs text-gray-500 uppercase font-semibold">Amount</p>
-          <p className="text-sm font-mono font-semibold">
-            {(tracking.totalPaise / 100).toFixed(2)}
-          </p>
-        </div>
-        <div className="p-3 bg-gray-50 border border-gray-200 rounded-md">
-          <p className="text-xs text-gray-500 uppercase font-semibold">Tracking No.</p>
-          <p className="text-sm font-mono">
-            {tracking.trackingNumber || '—'}
-          </p>
-        </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <StatBox title="Status" value={tracking.status.replace('_', ' ')} />
+        <StatBox title="Destination" value={tracking.destinationCountry} />
+        <StatBox title="Amount" value={`₹${(tracking.totalPaise / 100).toFixed(2)}`} />
+        <StatBox title="Tracking No." value={tracking.trackingNumber || '—'} />
       </div>
 
       {tracking.trackingNumber && (
-        <div className="p-3 bg-blue-50 border border-blue-200 rounded-md">
-          <p className="text-sm text-blue-800">
-            Track on India Post:{' '}
+        <Card className="p-4 bg-blue-50 border-blue-200">
+          <p className="text-sm text-blue-800 flex items-center gap-2">
+            <span>Track on India Post:</span>
             <a
               href={tracking.indiaPostTrackingLink}
               className="text-blue-600 hover:underline font-medium"
@@ -118,28 +100,42 @@ export default function TrackingPage({
               {tracking.trackingNumber}
             </a>
           </p>
-        </div>
+        </Card>
       )}
 
       <div>
         <h2 className="text-lg font-bold text-gray-900 mb-3">Tracking timeline</h2>
-        <div className="space-y-3">
+        <div className="space-y-4">
           {tracking.timeline.map((event, i) => (
-            <div key={i} className="relative pl-8 py-2 border-l-2">
-              <span className="absolute -left-px top-2 w-2 h-2 rounded-full border-2 border-gray-300 bg-white" />
-              <p className="text-sm font-medium text-gray-900">
-                {event.status.replace('_', ' ')}
-              </p>
-              <p className="text-xs text-gray-500">
-                {new Date(event.timestamp).toLocaleString()}
-              </p>
-              {event.note && (
-                <p className="text-xs text-gray-400">{event.note}</p>
-              )}
-            </div>
+            <TimelineItem key={i} event={event} isLast={i === tracking.timeline.length - 1} />
           ))}
         </div>
       </div>
     </div>
   );
+}
+
+function StatBox({ title, value }: { title: string; value: string }) {
+  return (
+    <div className="p-4 rounded-lg border border-gray-200 bg-white">
+      <p className="text-xs font-semibold text-gray-500 uppercase">{title}</p>
+      <p className="text-sm font-semibold text-gray-900">{value}</p>
+    </div>
+  )
+}
+
+function TimelineItem({ event, isLast }: { event: { status: string; timestamp: string; note?: string }; isLast: boolean }) {
+  return (
+    <div className="relative pl-8 py-2 border-l-2 border-gray-200">
+      <span className="absolute -left-[8px] top-2 w-2 h-2 rounded-full border-2 border-gray-300 bg-white" />
+      <p className="text-sm font-medium text-gray-900">{event.status.replace('_', ' ')}</p>
+      <p className="text-xs text-gray-500">
+        {new Date(event.timestamp).toLocaleString()}
+      </p>
+      {event.note && (
+        <p className="text-xs text-gray-400">{event.note}</p>
+      )}
+      {isLast && <div className="absolute -left-[8px] top-[2px] bottom-[2px] w-[1px] h-full bg-gray-200" />}
+    </div>
+  )
 }
