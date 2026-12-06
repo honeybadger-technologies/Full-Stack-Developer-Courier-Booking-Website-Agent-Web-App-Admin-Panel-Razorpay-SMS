@@ -68,7 +68,9 @@ export default function AdminStickersPage() {
     const sel = orders.filter((o) => selected.has(o.id));
     if (sel.length === 0) return;
     // In production this would generate A6 PDF labels for printing
-    window.print();
+    if (typeof window !== 'undefined') {
+      window.print();
+    }
   };
 
   return (
