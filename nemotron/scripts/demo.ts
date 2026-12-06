@@ -88,6 +88,35 @@ check('Balance SMS contains order ID', balanceSms.body.includes('ORD-DEMO-001'))
 check('Balance SMS contains amount', balanceSms.body.includes('₹531.00'));
 check('Balance SMS contains payment link', balanceSms.body.includes('https://rzp.io/i/v1_TEST'));
 
+// ---------- Phase 2: Customer website ----------
+section('Phase 2 — Customer website');
+
+const quotePrice = computePrice(1.0, 'US', 5000);
+// 1.0 kg = 2 slabs * ₹450.00 = ₹900.00 base, + ₹50.00 margin = ₹950.00 subtotal
+// GST 18% on ₹950.00 = ₹171.00, total = ₹1121.00
+check('Quote: base ₹900.00 + margin ₹50.00', quotePrice.basePaise === 90000 && quotePrice.marginPaise === 5000);
+check('Quote: subtotal ₹950.00', quotePrice.subtotalPaise === 95000);
+check('Quote: GST ₹171.00', quotePrice.gstPaise === 17100);
+check('Quote: total ₹1121.00', quotePrice.totalPaise === 112100);
+
+const bookingOrder = createOrder({
+  id: 'ORD-BOOK-001',
+  customerId: 'CUST-DEMO-001',
+  parcels: [{ weightKg: 1.0, qrCode: 'QR-BOOK-001' }],
+  destinationCountry: 'US',
+  marginPaise: 5000,
+});
+check('Booking order created', bookingOrder.status === 'quoted');
+check('Booking order total weight = 1.0 kg', bookingOrder.totalWeightKg === 1.0);
+
+const bookingConfirmed = transitionOrder(bookingOrder, 'booked');
+check('Booking confirmed (quoted → booked)', bookingConfirmed.order.status === 'booked');
+
+const pickupScheduled = transitionOrder(bookingConfirmed.order, 'picked_up');
+check('Pickup scheduled (booked → picked_up)', pickupScheduled.order.status === 'picked_up');
+
+check('Phase 2 order matches quote pricing', bookingOrder.totalPaise === quotePrice.totalPaise);
+
 // ---------- Summary ----------
 console.log(`\n=== Results: ${passed} passed, ${failed} failed ===`);
 process.exit(failed > 0 ? 1 : 0);
