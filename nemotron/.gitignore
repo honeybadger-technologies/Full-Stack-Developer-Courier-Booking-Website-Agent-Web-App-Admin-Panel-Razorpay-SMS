@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+dist/
+.env
+.env.local
+*.log
+npm-debug.log*
+.pnpm-debug.log*
+tsconfig.tsbuildinfo
