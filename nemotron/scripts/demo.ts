@@ -170,6 +170,45 @@ async function main() {
   check('Invoice GST ₹171.00', invPrice.gstPaise === 17100);
   check('Invoice total ₹1,121.00', invPrice.totalPaise === 112100);
 
+  // ---------- Phase 3: Pickup agent web app ----------
+  section('Phase 3 — Pickup agent web app');
+
+  const agentOrder = createOrder({
+    id: 'ORD-AGENT-001',
+    customerId: 'CUST-DEMO',
+    parcels: [{ weightKg: 1.5, qrCode: 'QR-AGENT-001' }],
+    destinationCountry: 'IN',
+    marginPaise: 5000,
+  });
+  check('Agent order created (quoted)', agentOrder.status === 'quoted');
+
+  const agentBooked = transitionOrder(agentOrder, 'booked');
+  check('Agent order booked', agentBooked.order.status === 'booked');
+
+  const agentPickedUpResult = transitionOrder(agentBooked.order, 'picked_up');
+  const agentPickedUp = agentPickedUpResult.order;
+  check('Agent order picked up', agentPickedUp.status === 'picked_up');
+
+  // Weight re-calculation with balance due
+  const agentWeightUpdated = updateWeightAndBalance(agentPickedUp, 2.0);
+  check('Agent weight updated to 2.0 kg', agentWeightUpdated.totalWeightKg === 2.0);
+  check('Agent balance due > 0', agentWeightUpdated.balanceDuePaise > 0);
+
+  // Balance payment SMS for the agent's updated parcel
+  const agentBalanceSms = buildBalancePaymentSms(
+    '+919876543210',
+    'ORD-AGENT-001',
+    agentWeightUpdated.balanceDuePaise,
+    'https://rzp.io/i/v1_AGENT',
+  );
+  check('Agent balance SMS contains order ID', agentBalanceSms.body.includes('ORD-AGENT-001'));
+  check('Agent balance SMS contains amount', agentBalanceSms.body.includes('₹'));
+  check('Agent balance SMS contains payment link', agentBalanceSms.body.includes('https://rzp.io/i/v1_AGENT'));
+
+  const agentShippedResult = transitionOrder(agentWeightUpdated, 'shipped');
+  const agentShipped = agentShippedResult.order;
+  check('Agent order shipped', agentShipped.status === 'shipped');
+
   // ---------- Summary ----------
   console.log(`\n=== Results: ${passed} passed, ${failed} failed ===`);
   process.exit(failed > 0 ? 1 : 0);
