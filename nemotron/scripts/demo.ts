@@ -71,7 +71,10 @@ check('Transition shipped → delivered', delivered.order.status === 'delivered'
 
 const tracked = setTrackingNumber(delivered.order, 'RA987654321IN');
 check('Tracking number set', tracked.trackingNumber === 'RA987654321IN');
-check('India Post tracking link generated', tracked.indiaPostTrackingLink.includes('RA987654321IN'));
+check(
+  'India Post tracking link generated',
+  tracked.indiaPostTrackingLink?.includes('RA987654321IN') === true,
+);
 
 // ---------- Notifications ----------
 section('Notifications');
