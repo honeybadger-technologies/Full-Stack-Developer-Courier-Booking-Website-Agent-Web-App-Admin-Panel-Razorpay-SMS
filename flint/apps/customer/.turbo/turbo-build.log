@@ -1,0 +1,99 @@
+
+> @cbp/customer@0.1.0 build /Users/ziv.lifshits/Workspace/honeybadger/Full-Stack-Developer-Courier-Booking-Website-Agent-Web-App-Admin-Panel-Razorpay-SMS_~022122258714986813070/flint/apps/customer
+> next build
+
+  ▲ Next.js 14.2.15
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+Supabase client not initialized: missing URL or key
+NEXT_PUBLIC_SUPABASE_URL: missing
+NEXT_PUBLIC_SUPABASE_ANON_KEY: missing
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+Supabase client not initialized: missing URL or key
+NEXT_PUBLIC_SUPABASE_URL: missing
+NEXT_PUBLIC_SUPABASE_ANON_KEY: missing
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+Supabase client not initialized: missing URL or key
+NEXT_PUBLIC_SUPABASE_URL: missing
+NEXT_PUBLIC_SUPABASE_ANON_KEY: missing
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+   Generating static pages (0/18) ...
+Supabase client not initialized: missing URL or key
+NEXT_PUBLIC_SUPABASE_URL: missing
+NEXT_PUBLIC_SUPABASE_ANON_KEY: missing
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+Supabase client not initialized: missing URL or key
+NEXT_PUBLIC_SUPABASE_URL: missing
+NEXT_PUBLIC_SUPABASE_ANON_KEY: missing
+Supabase client not initialized: missing URL or key
+NEXT_PUBLIC_SUPABASE_URL: missing
+NEXT_PUBLIC_SUPABASE_ANON_KEY: missing
+   Generating static pages (4/18) 
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+   Generating static pages (8/18) 
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+Supabase client not initialized: missing URL or key
+NEXT_PUBLIC_SUPABASE_URL: missing
+NEXT_PUBLIC_SUPABASE_ANON_KEY: missing
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+Supabase client not initialized: missing URL or key
+NEXT_PUBLIC_SUPABASE_URL: missing
+NEXT_PUBLIC_SUPABASE_ANON_KEY: missing
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+Supabase client not initialized: missing URL or key
+NEXT_PUBLIC_SUPABASE_URL: missing
+NEXT_PUBLIC_SUPABASE_ANON_KEY: missing
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+Supabase client not initialized: missing URL or key
+NEXT_PUBLIC_SUPABASE_URL: missing
+NEXT_PUBLIC_SUPABASE_ANON_KEY: missing
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+Supabase client not initialized: missing URL or key
+NEXT_PUBLIC_SUPABASE_URL: missing
+NEXT_PUBLIC_SUPABASE_ANON_KEY: missing
+⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715
+Supabase client not initialized: missing URL or key
+NEXT_PUBLIC_SUPABASE_URL: missing
+NEXT_PUBLIC_SUPABASE_ANON_KEY: missing
+   Generating static pages (13/18) 
+ ✓ Generating static pages (18/18)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                              Size     First Load JS
+┌ ○ /                                    908 B           179 kB
+├ ○ /_not-found                          875 B            88 kB
+├ ƒ /api/notifications/email             0 B                0 B
+├ ƒ /api/notifications/order             0 B                0 B
+├ ƒ /api/notifications/sms               0 B                0 B
+├ ƒ /api/orders                          0 B                0 B
+├ ƒ /api/orders/[id]                     0 B                0 B
+├ ƒ /api/payments/manual                 0 B                0 B
+├ ƒ /api/payments/webhook                0 B                0 B
+├ ƒ /api/prices                          0 B                0 B
+├ ƒ /api/rates/price                     0 B                0 B
+├ ƒ /api/razorpay/create-order           0 B                0 B
+├ ƒ /api/razorpay/verify                 0 B                0 B
+├ ○ /auth/login                          1.8 kB          155 kB
+├ ○ /auth/register                       1.89 kB         155 kB
+├ ○ /customer/home                       635 B           179 kB
+└ ○ /tracking                            2.19 kB         156 kB
++ First Load JS shared by all            87.2 kB
+  ├ chunks/796-5276b3a396251a6b.js       31.6 kB
+  ├ chunks/b4553ad9-ea87728bcb5537cf.js  53.7 kB
+  └ other shared chunks (total)          1.93 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
