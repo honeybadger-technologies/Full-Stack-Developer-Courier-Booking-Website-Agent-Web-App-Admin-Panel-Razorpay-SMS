@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createOrder, type Order } from '@/lib/orders';
+import { buildNotificationPlan } from '@/lib/notify';
 
 interface CreateOrderRequest {
   customerId: string;
   parcels: { weightKg: number; qrCode: string }[];
   destinationCountry: string;
   marginPaise?: number;
+  customerPhone?: string;
+  customerEmail?: string;
 }
 
 export const runtime = 'nodejs';
@@ -48,7 +51,17 @@ export async function POST(req: NextRequest) {
       marginPaise,
     });
 
-    return NextResponse.json({ order }, { status: 201 });
+    // Build notification plan for the booked event
+    const notifications = buildNotificationPlan(
+      orderId,
+      body.customerPhone ?? '+919000000000',
+      body.customerEmail ?? 'customer@example.com',
+    );
+
+    return NextResponse.json(
+      { order, notifications },
+      { status: 201 },
+    );
   } catch {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   }
