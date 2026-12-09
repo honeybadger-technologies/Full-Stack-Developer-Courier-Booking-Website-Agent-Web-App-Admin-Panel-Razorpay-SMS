@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+.next/
+out/
+build/
+*.log
+npm-debug.log*
+
+# Environment
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Data (file-based store used in demo/test mode)
+data/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store

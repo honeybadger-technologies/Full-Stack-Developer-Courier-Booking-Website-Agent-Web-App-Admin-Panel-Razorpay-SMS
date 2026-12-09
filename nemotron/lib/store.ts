@@ -1,0 +1,487 @@
+import fs from 'fs'
+import path from 'path'
+import crypto from 'crypto'
+
+export type Role = 'customer' | 'agent' | 'admin'
+export type OrderStatus = 'booked' | 'picked_up' | 'handed_to_office' | 'shipped' | 'delivered' | 'cancelled'
+export type PaymentStatus = 'pending' | 'paid' | 'partially_paid' | 'refunded' | 'failed'
+export type PaymentMethod = 'razorpay' | 'cash' | 'bank_transfer'
+export type NotificationChannel = 'sms' | 'email'
+export type NotificationStatus = 'sent' | 'queued' | 'failed'
+
+const DATA_DIR = path.join(process.env.CB_DATA_DIR || process.cwd(), 'data')
+const STORE_FILE = path.join(DATA_DIR, 'courier.json')
+
+function now(): string {
+  return new Date().toISOString()
+}
+
+function id(prefix: string): string {
+  return `${prefix}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`
+}
+
+export interface User {
+  id: string
+  email: string
+  passwordHash: string
+  name: string
+  role: Role
+  phone?: string
+  createdAt: string
+}
+
+export interface OrderItem {
+  id: string
+  description: string
+  weightKg: number
+  amount: number
+}
+
+export interface Order {
+  id: string
+  orderNumber: string
+  customerId: string
+  status: OrderStatus
+  receiverName: string
+  receiverPhone: string
+  receiverAddress: string
+  destinationCountry: string
+  destinationPincode?: string
+  weightKg: number
+  chargedWeightKg: number
+  actualWeightKg?: number
+  items: OrderItem[]
+  amount: number
+  currency: string
+  margin: number
+  indiaPostRate: number
+  paymentStatus: PaymentStatus
+  paymentMethod?: PaymentMethod
+  razorpayOrderId?: string
+  razorpayPaymentId?: string
+  trackingNumber?: string
+  trackingLink?: string
+  trackingCarrier?: string
+  pickupScheduledAt?: string
+  pickedUpAt?: string
+  handedToOfficeAt?: string
+  shippedAt?: string
+  deliveredAt?: string
+  agentId?: string
+  photoUrl?: string
+  balanceDue?: number
+  creditDue?: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Payment {
+  id: string
+  orderId: string
+  amount: number
+  method: PaymentMethod
+  status: PaymentStatus
+  reference?: string   // razorpay payment id or manual reference
+  recordedBy?: string  // admin user id for cash/bank
+  createdAt: string
+}
+
+export interface Notification {
+  id: string
+  channel: NotificationChannel
+  to: string
+  event: string
+  message: string
+  status: NotificationStatus
+  providerRef?: string
+  createdAt: string
+}
+
+export interface Rate {
+  id: string
+  destinationCountry: string
+  weightMinKg: number
+  weightMaxKg: number
+  indiaPostRate: number
+  margin: number
+  currency: string
+  updatedAt: string
+}
+
+export interface Setting {
+  key: string
+  value: string
+}
+
+export interface Pickup {
+  id: string
+  orderId: string
+  agentId: string
+  status: 'scheduled' | 'picked_up' | 'handed_to_office' | 'completed'
+  actualWeightKg?: number
+  photoUrl?: string
+  scannedAt?: string
+  updatedAt: string
+}
+
+export interface StoreData {
+  users: User[]
+  orders: Order[]
+  payments: Payment[]
+  notifications: Notification[]
+  rates: Rate[]
+  settings: Setting[]
+  pickups: Pickup[]
+}
+
+const DEFAULT_STORE: StoreData = {
+  users: [],
+  orders: [],
+  payments: [],
+  notifications: [],
+  rates: [],
+  settings: [],
+  pickups: [],
+}
+
+function ensureDir(): void {
+  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true })
+}
+
+function readStore(): StoreData {
+  ensureDir()
+  if (!fs.existsSync(STORE_FILE)) return { ...DEFAULT_STORE }
+  try {
+    const raw = fs.readFileSync(STORE_FILE, 'utf8')
+    const parsed = JSON.parse(raw) as Partial<StoreData>
+    return {
+      users: parsed.users ?? [],
+      orders: parsed.orders ?? [],
+      payments: parsed.payments ?? [],
+      notifications: parsed.notifications ?? [],
+      rates: parsed.rates ?? [],
+      settings: parsed.settings ?? [],
+      pickups: parsed.pickups ?? [],
+    }
+  } catch {
+    return { ...DEFAULT_STORE }
+  }
+}
+
+function writeStore(data: StoreData): void {
+  ensureDir()
+  fs.writeFileSync(STORE_FILE, JSON.stringify(data, null, 2), 'utf8')
+}
+
+function hashPassword(password: string): string {
+  return crypto.createHash('sha256').update(password).digest('hex')
+}
+
+export function verifyPassword(password: string, hash: string): boolean {
+  return hashPassword(password) === hash
+}
+
+// ---------- Singleton repository ----------
+let cached: StoreData | null = null
+
+function data(): StoreData {
+  if (!cached) {
+    cached = readStore()
+    if (cached.users.length === 0) seedDemoData()
+  }
+  return cached
+}
+
+function persist(next: (d: StoreData) => void): void {
+  const d = data()
+  next(d)
+  writeStore(d)
+  cached = d
+}
+
+// Users
+export function getUserByEmail(email: string): User | undefined {
+  return data().users.find((u) => u.email.toLowerCase() === email.toLowerCase())
+}
+
+export function getUser(id: string): User | undefined {
+  return data().users.find((u) => u.id === id)
+}
+
+export function createUser(input: {
+  email: string; password: string; name: string; role: Role; phone?: string
+}): User {
+  const user: User = {
+    id: id('user'),
+    email: input.email.toLowerCase(),
+    passwordHash: hashPassword(input.password),
+    name: input.name,
+    role: input.role,
+    phone: input.phone,
+    createdAt: now(),
+  }
+  persist((d) => d.users.push(user))
+  return user
+}
+
+// Orders
+export function getOrder(orderId: string): Order | undefined {
+  return data().orders.find((o) => o.id === orderId || o.orderNumber === orderId)
+}
+
+export function listOrders(filters?: {
+  customerId?: string; agentId?: string; status?: OrderStatus;
+}): Order[] {
+  let orders = [...data().orders]
+  if (filters?.customerId) orders = orders.filter((o) => o.customerId === filters.customerId)
+  if (filters?.agentId) orders = orders.filter((o) => o.agentId === filters.agentId)
+  if (filters?.status) orders = orders.filter((o) => o.status === filters.status)
+  return orders.sort((a, b) => (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt))
+}
+
+export function createOrder(input: {
+  customerId: string; receiverName: string; receiverPhone: string;
+  receiverAddress: string; destinationCountry: string; destinationPincode?: string;
+  weightKg: number; chargedWeightKg: number; items: OrderItem[];
+  amount: number; currency: string; margin: number; indiaPostRate: number;
+  pickupScheduledAt?: string;
+}): Order {
+  const orderNumber = `CB-${String(Math.floor(1000 + Math.random() * 9000))}`
+  const order: Order = {
+    id: id('order'),
+    orderNumber,
+    customerId: input.customerId,
+    status: 'booked',
+    receiverName: input.receiverName,
+    receiverPhone: input.receiverPhone,
+    receiverAddress: input.receiverAddress,
+    destinationCountry: input.destinationCountry,
+    destinationPincode: input.destinationPincode,
+    weightKg: input.weightKg,
+    chargedWeightKg: input.chargedWeightKg,
+    items: input.items.map((it, i) => ({ id: `item_${i}`, ...it })),
+    amount: input.amount,
+    currency: input.currency,
+    margin: input.margin,
+    indiaPostRate: input.indiaPostRate,
+    paymentStatus: 'pending',
+    createdAt: now(),
+    updatedAt: now(),
+    pickupScheduledAt: input.pickupScheduledAt,
+  }
+  persist((d) => d.orders.push(order))
+  return order
+}
+
+export function updateOrder(orderId: string, patch: Partial<Order>): Order | undefined {
+  let result: Order | undefined
+  persist((d) => {
+    const idx = d.orders.findIndex((o) => o.id === orderId || o.orderNumber === orderId)
+    if (idx === -1) return
+    d.orders[idx] = { ...d.orders[idx], ...patch, updatedAt: now() }
+    result = d.orders[idx]
+  })
+  return result
+}
+
+// Payments
+export function createPayment(input: {
+  orderId: string; amount: number; method: PaymentMethod; status: PaymentStatus;
+  reference?: string; recordedBy?: string;
+}): Payment {
+  const payment: Payment = {
+    id: id('pay'),
+    orderId: input.orderId,
+    amount: input.amount,
+    method: input.method,
+    status: input.status,
+    reference: input.reference,
+    recordedBy: input.recordedBy,
+    createdAt: now(),
+  }
+  persist((d) => d.payments.push(payment))
+  return payment
+}
+
+export function listPayments(orderId?: string): Payment[] {
+  const payments = [...data().payments]
+  if (orderId) return payments.filter((p) => p.orderId === orderId)
+  return payments.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
+// Notifications
+export function recordNotification(input: {
+  channel: NotificationChannel; to: string; event: string; message: string;
+  status: NotificationStatus; providerRef?: string;
+}): Notification {
+  const n: Notification = {
+    id: id('notif'),
+    channel: input.channel, to: input.to, event: input.event,
+    message: input.message, status: input.status, providerRef: input.providerRef,
+    createdAt: now(),
+  }
+  persist((d) => d.notifications.push(n))
+  return n
+}
+
+export function listNotifications(limit = 100): Notification[] {
+  return [...data().notifications]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit)
+}
+
+// Rates
+export function listRates(): Rate[] {
+  return [...data().rates].sort((a, b) =>
+    a.destinationCountry.localeCompare(b.destinationCountry) || a.weightMinKg - b.weightMinKg
+  )
+}
+
+export function setRate(input: {
+  destinationCountry: string; weightMinKg: number; weightMaxKg: number;
+  indiaPostRate: number; margin: number; currency: string;
+}): Rate {
+  let result: Rate | undefined
+  persist((d) => {
+    const idx = d.rates.findIndex(
+      (r) => r.destinationCountry === input.destinationCountry &&
+        r.weightMinKg === input.weightMinKg && r.weightMaxKg === input.weightMaxKg
+    )
+    const rate: Rate = {
+      id: idx === -1 ? id('rate') : d.rates[idx].id,
+      destinationCountry: input.destinationCountry,
+      weightMinKg: input.weightMinKg,
+      weightMaxKg: input.weightMaxKg,
+      indiaPostRate: input.indiaPostRate,
+      margin: input.margin,
+      currency: input.currency,
+      updatedAt: now(),
+    }
+    if (idx === -1) d.rates.push(rate)
+    else d.rates[idx] = rate
+    result = rate
+  })
+  return result!
+}
+
+export function findRate(destinationCountry: string, weightKg: number): Rate | undefined {
+  return data().rates.find(
+    (r) => r.destinationCountry === destinationCountry &&
+      weightKg >= r.weightMinKg && weightKg <= r.weightMaxKg
+  )
+}
+
+// Settings
+export function getSetting(key: string): string | undefined {
+  return data().settings.find((s) => s.key === key)?.value
+}
+
+export function setSetting(key: string, value: string): void {
+  persist((d) => {
+    const idx = d.settings.findIndex((s) => s.key === key)
+    if (idx === -1) d.settings.push({ key, value })
+    else d.settings[idx] = { key, value }
+  })
+}
+
+// Pickups
+export function createPickup(input: {
+  orderId: string; agentId: string;
+}): Pickup {
+  const pickup: Pickup = {
+    id: id('pickup'), orderId: input.orderId, agentId: input.agentId,
+    status: 'scheduled', updatedAt: now(),
+  }
+  persist((d) => d.pickups.push(pickup))
+  return pickup
+}
+
+export function listPickups(filters?: { agentId?: string; status?: string }): Pickup[] {
+  let pickups = [...data().pickups]
+  if (filters?.agentId) pickups = pickups.filter((p) => p.agentId === filters.agentId)
+  if (filters?.status) pickups = pickups.filter((p) => p.status === filters.status)
+  return pickups.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+}
+
+export function updatePickup(pickupId: string, patch: Partial<Pickup>): Pickup | undefined {
+  let result: Pickup | undefined
+  persist((d) => {
+    const idx = d.pickups.findIndex((p) => p.id === pickupId)
+    if (idx === -1) return
+    d.pickups[idx] = { ...d.pickups[idx], ...patch, updatedAt: now() }
+    result = d.pickups[idx]
+  })
+  return result
+}
+
+// ---------- Seed demo data ----------
+export function seedDemoData(): void {
+  const d = data()
+  if (d.users.length > 0) return
+
+  const hash = hashPassword('password')
+  d.users.push(
+    { id: 'user_customer_1', email: 'customer@example.com', passwordHash: hash, name: 'Priya Sharma', role: 'customer', phone: '+91 98765 43210', createdAt: now() },
+    { id: 'user_agent_1', email: 'agent@example.com', passwordHash: hash, name: 'Rajesh Kumar', role: 'agent', phone: '+91 91234 56780', createdAt: now() },
+    { id: 'user_admin_1', email: 'admin@example.com', passwordHash: hash, name: 'Admin User', role: 'admin', phone: '+91 91234 56781', createdAt: now() }
+  )
+
+  d.rates.push(
+    { id: 'rate_1', destinationCountry: 'India', weightMinKg: 0, weightMaxKg: 0.5, indiaPostRate: 40, margin: 20, currency: 'INR', updatedAt: now() },
+    { id: 'rate_2', destinationCountry: 'India', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 60, margin: 20, currency: 'INR', updatedAt: now() },
+    { id: 'rate_3', destinationCountry: 'India', weightMinKg: 1, weightMaxKg: 2, indiaPostRate: 95, margin: 20, currency: 'INR', updatedAt: now() },
+    { id: 'rate_4', destinationCountry: 'USA', weightMinKg: 0, weightMaxKg: 0.5, indiaPostRate: 700, margin: 150, currency: 'INR', updatedAt: now() },
+    { id: 'rate_5', destinationCountry: 'USA', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 1100, margin: 150, currency: 'INR', updatedAt: now() },
+    { id: 'rate_6', destinationCountry: 'UK', weightMinKg: 0, weightMaxKg: 0.5, indiaPostRate: 650, margin: 150, currency: 'INR', updatedAt: now() },
+    { id: 'rate_7', destinationCountry: 'UK', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 1050, margin: 150, currency: 'INR', updatedAt: now() },
+    { id: 'rate_8', destinationCountry: 'Australia', weightMinKg: 0, weightMaxKg: 0.5, indiaPostRate: 900, margin: 150, currency: 'INR', updatedAt: now() },
+    { id: 'rate_9', destinationCountry: 'Australia', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 1400, margin: 150, currency: 'INR', updatedAt: now() },
+    { id: 'rate_10', destinationCountry: 'India', weightMinKg: 2, weightMaxKg: 5, indiaPostRate: 140, margin: 30, currency: 'INR', updatedAt: now() },
+  )
+
+  d.settings.push(
+    { key: 'brand_name', value: 'Delhi Courier' },
+    { key: 'brand_tagline', value: 'Branded international courier booking' },
+    { key: 'gst_number', value: '07AABCU1234R1ZP' },
+    { key: 'admin_office_address', value: 'India Post Booking Office, Connaught Place, New Delhi, Delhi 110001' },
+    { key: 'razorpay_mode', value: 'test' },
+    { key: 'sms_provider', value: 'mock (MSG91)' },
+    { key: 'email_provider', value: 'mock' },
+  )
+
+  // Demo order + assigned pickup so the agent flow is demonstrable out of the box.
+  const demoOrder: Order = {
+    id: 'order_demo_1',
+    orderNumber: 'CB-1001',
+    customerId: 'user_customer_1',
+    status: 'booked',
+    receiverName: 'Amit Verma',
+    receiverPhone: '+91 98765 00001',
+    receiverAddress: '42, Karol Bagh, New Delhi, Delhi 110005',
+    destinationCountry: 'India',
+    weightKg: 1,
+    chargedWeightKg: 1,
+    actualWeightKg: undefined,
+    items: [{ id: 'item_1', description: 'Documents', weightKg: 1, amount: 290 }],
+    amount: 290,
+    currency: 'INR',
+    margin: 20,
+    indiaPostRate: 95,
+    paymentStatus: 'paid',
+    createdAt: now(),
+    updatedAt: now(),
+    pickupScheduledAt: new Date(Date.now() + 86400000).toISOString(),
+  }
+  d.orders.push(demoOrder)
+  createPayment({ orderId: demoOrder.id, amount: demoOrder.amount, method: 'razorpay', status: 'paid', reference: 'pay_demo_1' })
+  d.pickups.push({
+    id: 'pickup_demo_1',
+    orderId: demoOrder.id,
+    agentId: 'user_agent_1',
+    status: 'scheduled',
+    updatedAt: now(),
+  })
+
+  writeStore(d)
+  cached = d
+}
