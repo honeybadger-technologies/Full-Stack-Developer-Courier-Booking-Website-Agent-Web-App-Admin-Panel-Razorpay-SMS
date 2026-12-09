@@ -1,6 +1,6 @@
 # Courier Booking Platform: LLM Benchmark
 
-This repo tests how well **5 LLMs** handle a real freelance job. Each model gets the same brief,
+This repo tests how well **6 LLMs** handle a real freelance job. Each model gets the same brief,
 an actual Upwork posting, and tries to build the product. We then compare the results against
 the job's own acceptance criteria.
 
@@ -19,6 +19,7 @@ the job's own acceptance criteria.
 | 3 | `qwen3-coder-next` | Ollama (local) | 51 GB | `qwen3-coder-next/` |
 | 4 | `qwen3.8` | Ollama (local) | 18 GB | `qwen3.8/` |
 | 5 | `claude-opus-5-5` (Claude Opus 5.5) | Anthropic API (cloud) | n/a | `claude-opus-5-5/` |
+| 6 | `nemotron-3.5-super` (unscored, operator-run: see [review](docs/nemotron.md)) | OpenCode hosted free tier; last commit on Ollama (local) | 79 GB | `nemotron/` |
 
 Each model's attempt lives in its own folder and branch, named after the model.
 
