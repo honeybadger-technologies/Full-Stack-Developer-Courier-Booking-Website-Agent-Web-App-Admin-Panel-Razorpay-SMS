@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import { useSession } from '@/components/useSession'
+import { useRouter } from 'next/navigation'
 import { formatMoney } from '@/lib/currency'
 import { type Order } from '@/lib/store'
 
 export default function PayPage({ params }: { params: Promise<{ orderId: string }> }) {
   const { user } = useSession()
+  const router = useRouter()
   const [orderId, setOrderId] = useState('')
   const [order, setOrder] = useState<Order | null>(null)
   const [mode] = useState<'test' | 'live'>('test')
@@ -53,6 +55,11 @@ export default function PayPage({ params }: { params: Promise<{ orderId: string 
       if (!res.ok) throw new Error(data.error || 'Payment failed')
       setMessage({ kind: 'success', text: 'Payment successful!' })
       if (order) setOrder({ ...order, paymentStatus: 'paid' })
+      const paidOrder = data.order as Order | undefined
+      if (paidOrder?.orderNumber) {
+        router.push(`/track/${paidOrder.orderNumber}`)
+        router.refresh()
+      }
     } catch (err) {
       setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Payment failed' })
     } finally {

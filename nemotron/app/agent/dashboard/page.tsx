@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { type Order } from '@/lib/store'
 
 const STATUS_LABEL: Record<string, string> = {
   scheduled: 'Scheduled',
@@ -11,6 +12,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 type PickupView = {
   id: string
+  order?: Order
   orderNumber: string
   receiverName: string
   receiverAddress: string
@@ -58,10 +60,10 @@ export default function AgentDashboardPage() {
             <tbody>
               {pickups.map((o) => (
                 <tr key={o.id}>
-                  <td className="font-mono">{o.orderNumber}</td>
-                  <td>{o.receiverName}</td>
-                  <td className="max-w-[300px] truncate">{o.receiverAddress}</td>
-                  <td>{o.weightKg} kg</td>
+                  <td className="font-mono">{o.order?.orderNumber}</td>
+                  <td>{o.order?.receiverName}</td>
+                  <td className="max-w-[300px] truncate">{o.order?.receiverAddress}</td>
+                  <td>{o.order?.weightKg} kg</td>
                   <td>
                     <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold border ${statusColor(o.status)}`}>
                       {STATUS_LABEL[o.status] || o.status}

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useSession } from '@/components/useSession'
 
 const NAV = [
   { href: '/', label: 'Price' },
@@ -9,7 +10,14 @@ const NAV = [
   { href: '/account', label: 'Account' },
 ]
 
-export default function Navbar({ role }: { role?: string }) {
+export default function Navbar() {
+  const { user, loading } = useSession()
+
+  const signOut = async () => {
+    await fetch('/api/logout', { method: 'POST' })
+    window.location.href = '/login'
+  }
+
   return (
     <nav className="sticky top-0 z-20 border-b border-gray-200 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -26,14 +34,13 @@ export default function Navbar({ role }: { role?: string }) {
             ))}
           </div>
           <div className="flex items-center gap-3">
-            {role ? (
+            {loading ? (
+              <span className="text-xs text-gray-500">Loading…</span>
+            ) : user ? (
               <>
-                <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">{role}</span>
+                <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">{user.role}</span>
                 <button
-                  onClick={() => {
-                    document.cookie = 'cb_session=; path=/; max-age=0'
-                    window.location.href = '/login'
-                  }}
+                  onClick={signOut}
                   className="text-sm text-gray-600 hover:text-red-600 underline"
                 >
                   Sign out

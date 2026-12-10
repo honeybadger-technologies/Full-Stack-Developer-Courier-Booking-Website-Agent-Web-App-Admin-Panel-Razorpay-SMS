@@ -8,7 +8,10 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
   const { searchParams } = new URL(req.url)
-  const agentId = searchParams.get('agentId') || (user.role === 'agent' ? user.id : undefined)
+  // Only filter by agent when explicitly requested; otherwise the agent
+  // dashboard shows every pickup (including customer-scheduled ones that are
+  // not yet assigned to an agent).
+  const agentId = searchParams.get('agentId') || undefined
   const status = searchParams.get('status') || undefined
   const pickups = listPickups({ agentId, status })
   // Enrich with order details
@@ -21,14 +24,22 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const user = await currentUser()
-  if (!user || user.role !== 'agent') {
+  if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
   try {
     const { orderId } = await req.json()
     const order = getOrder(orderId)
     if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
-    const pickup = createPickup({ orderId, agentId: user.id })
+    if (user.role === 'customer' && order.customerId !== user.id) {
+      return NextResponse.json({ error: 'Not your order' }, { status: 403 })
+    }
+    // Agents own the pickups they create; customer-scheduled pickups are
+    // unassigned until an agent takes them (the dashboard lists all pickups).
+    const pickup = createPickup({
+      orderId,
+      agentId: user.role === 'agent' ? user.id : undefined,
+    })
     return NextResponse.json(pickup, { status: 201 })
   } catch {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 })

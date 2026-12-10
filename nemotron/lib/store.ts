@@ -71,6 +71,7 @@ export interface Order {
   photoUrl?: string
   balanceDue?: number
   creditDue?: number
+  statusHistory?: { status: OrderStatus; at: string; by?: string }[]
   createdAt: string
   updatedAt: string
 }
@@ -116,7 +117,7 @@ export interface Setting {
 export interface Pickup {
   id: string
   orderId: string
-  agentId: string
+  agentId?: string
   status: 'scheduled' | 'picked_up' | 'handed_to_office' | 'completed'
   actualWeightKg?: number
   photoUrl?: string
@@ -187,7 +188,7 @@ let cached: StoreData | null = null
 function data(): StoreData {
   if (!cached) {
     cached = readStore()
-    if (cached.users.length === 0) seedDemoData()
+    seedDemoData() // idempotent: completes the seed on existing stores too
   }
   return cached
 }
@@ -252,6 +253,7 @@ export function createOrder(input: {
     orderNumber,
     customerId: input.customerId,
     status: 'booked',
+    statusHistory: [{ status: 'booked', at: now() }],
     receiverName: input.receiverName,
     receiverPhone: input.receiverPhone,
     receiverAddress: input.receiverAddress,
@@ -278,8 +280,16 @@ export function updateOrder(orderId: string, patch: Partial<Order>): Order | und
   persist((d) => {
     const idx = d.orders.findIndex((o) => o.id === orderId || o.orderNumber === orderId)
     if (idx === -1) return
-    d.orders[idx] = { ...d.orders[idx], ...patch, updatedAt: now() }
-    result = d.orders[idx]
+    const existing = d.orders[idx]
+    const merged = { ...existing, ...patch, updatedAt: now() } as Order
+    if (patch.status !== undefined && patch.status !== existing.status) {
+      merged.statusHistory = [
+        ...(existing.statusHistory ?? []),
+        { status: patch.status, at: now() },
+      ]
+    }
+    d.orders[idx] = merged
+    result = merged
   })
   return result
 }
@@ -386,7 +396,7 @@ export function setSetting(key: string, value: string): void {
 
 // Pickups
 export function createPickup(input: {
-  orderId: string; agentId: string;
+  orderId: string; agentId?: string;
 }): Pickup {
   const pickup: Pickup = {
     id: id('pickup'), orderId: input.orderId, agentId: input.agentId,
@@ -414,32 +424,45 @@ export function updatePickup(pickupId: string, patch: Partial<Pickup>): Pickup |
   return result
 }
 
+const SEED_RATES: Rate[] = [
+  { id: 'rate_1', destinationCountry: 'India', weightMinKg: 0, weightMaxKg: 0.5, indiaPostRate: 40, margin: 20, currency: 'INR', updatedAt: now() },
+  { id: 'rate_2', destinationCountry: 'India', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 60, margin: 20, currency: 'INR', updatedAt: now() },
+  { id: 'rate_3', destinationCountry: 'India', weightMinKg: 1, weightMaxKg: 2, indiaPostRate: 95, margin: 20, currency: 'INR', updatedAt: now() },
+  { id: 'rate_4', destinationCountry: 'USA', weightMinKg: 0, weightMaxKg: 0.5, indiaPostRate: 700, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_5', destinationCountry: 'USA', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 1100, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_6', destinationCountry: 'UK', weightMinKg: 0, weightMaxKg: 0.5, indiaPostRate: 650, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_7', destinationCountry: 'UK', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 1050, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_8', destinationCountry: 'Australia', weightMinKg: 0, weightMaxKg: 0.5, indiaPostRate: 900, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_9', destinationCountry: 'Australia', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 1400, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_10', destinationCountry: 'India', weightMinKg: 2, weightMaxKg: 5, indiaPostRate: 140, margin: 30, currency: 'INR', updatedAt: now() },
+  { id: 'rate_11', destinationCountry: 'USA', weightMinKg: 1, weightMaxKg: 2, indiaPostRate: 1600, margin: 150, currency: 'INR', updatedAt: now() },
+]
+
 // ---------- Seed demo data ----------
 export function seedDemoData(): void {
   const d = data()
-  if (d.users.length > 0) return
+  if (d.users.length === 0) {
+    const hash = hashPassword('password')
+    d.users.push(
+      { id: 'user_customer_1', email: 'customer@example.com', passwordHash: hash, name: 'Priya Sharma', role: 'customer', phone: '+91 98765 43210', createdAt: now() },
+      { id: 'user_agent_1', email: 'agent@example.com', passwordHash: hash, name: 'Rajesh Kumar', role: 'agent', phone: '+91 91234 56780', createdAt: now() },
+      { id: 'user_admin_1', email: 'admin@example.com', passwordHash: hash, name: 'Admin User', role: 'admin', phone: '+91 91234 56781', createdAt: now() }
+    )
+  }
 
-  const hash = hashPassword('password')
-  d.users.push(
-    { id: 'user_customer_1', email: 'customer@example.com', passwordHash: hash, name: 'Priya Sharma', role: 'customer', phone: '+91 98765 43210', createdAt: now() },
-    { id: 'user_agent_1', email: 'agent@example.com', passwordHash: hash, name: 'Rajesh Kumar', role: 'agent', phone: '+91 91234 56780', createdAt: now() },
-    { id: 'user_admin_1', email: 'admin@example.com', passwordHash: hash, name: 'Admin User', role: 'admin', phone: '+91 91234 56781', createdAt: now() }
-  )
+  // Keep the rate table complete on older stores (idempotent upsert by id).
+  for (const rate of SEED_RATES) {
+    setRate({
+      destinationCountry: rate.destinationCountry,
+      weightMinKg: rate.weightMinKg,
+      weightMaxKg: rate.weightMaxKg,
+      indiaPostRate: rate.indiaPostRate,
+      margin: rate.margin,
+      currency: rate.currency,
+    })
+  }
 
-  d.rates.push(
-    { id: 'rate_1', destinationCountry: 'India', weightMinKg: 0, weightMaxKg: 0.5, indiaPostRate: 40, margin: 20, currency: 'INR', updatedAt: now() },
-    { id: 'rate_2', destinationCountry: 'India', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 60, margin: 20, currency: 'INR', updatedAt: now() },
-    { id: 'rate_3', destinationCountry: 'India', weightMinKg: 1, weightMaxKg: 2, indiaPostRate: 95, margin: 20, currency: 'INR', updatedAt: now() },
-    { id: 'rate_4', destinationCountry: 'USA', weightMinKg: 0, weightMaxKg: 0.5, indiaPostRate: 700, margin: 150, currency: 'INR', updatedAt: now() },
-    { id: 'rate_5', destinationCountry: 'USA', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 1100, margin: 150, currency: 'INR', updatedAt: now() },
-    { id: 'rate_6', destinationCountry: 'UK', weightMinKg: 0, weightMaxKg: 0.5, indiaPostRate: 650, margin: 150, currency: 'INR', updatedAt: now() },
-    { id: 'rate_7', destinationCountry: 'UK', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 1050, margin: 150, currency: 'INR', updatedAt: now() },
-    { id: 'rate_8', destinationCountry: 'Australia', weightMinKg: 0, weightMaxKg: 0.5, indiaPostRate: 900, margin: 150, currency: 'INR', updatedAt: now() },
-    { id: 'rate_9', destinationCountry: 'Australia', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 1400, margin: 150, currency: 'INR', updatedAt: now() },
-    { id: 'rate_10', destinationCountry: 'India', weightMinKg: 2, weightMaxKg: 5, indiaPostRate: 140, margin: 30, currency: 'INR', updatedAt: now() },
-  )
-
-  d.settings.push(
+  const SEED_SETTINGS: Setting[] = [
     { key: 'brand_name', value: 'Delhi Courier' },
     { key: 'brand_tagline', value: 'Branded international courier booking' },
     { key: 'gst_number', value: '07AABCU1234R1ZP' },
@@ -447,41 +470,56 @@ export function seedDemoData(): void {
     { key: 'razorpay_mode', value: 'test' },
     { key: 'sms_provider', value: 'mock (MSG91)' },
     { key: 'email_provider', value: 'mock' },
-  )
+  ]
+  for (const setting of SEED_SETTINGS) {
+    if (!d.settings.find((s) => s.key === setting.key)) d.settings.push(setting)
+  }
 
   // Demo order + assigned pickup so the agent flow is demonstrable out of the box.
-  const demoOrder: Order = {
-    id: 'order_demo_1',
-    orderNumber: 'CB-1001',
-    customerId: 'user_customer_1',
-    status: 'booked',
-    receiverName: 'Amit Verma',
-    receiverPhone: '+91 98765 00001',
-    receiverAddress: '42, Karol Bagh, New Delhi, Delhi 110005',
-    destinationCountry: 'India',
-    weightKg: 1,
-    chargedWeightKg: 1,
-    actualWeightKg: undefined,
-    items: [{ id: 'item_1', description: 'Documents', weightKg: 1, amount: 290 }],
-    amount: 290,
-    currency: 'INR',
-    margin: 20,
-    indiaPostRate: 95,
-    paymentStatus: 'paid',
-    createdAt: now(),
-    updatedAt: now(),
-    pickupScheduledAt: new Date(Date.now() + 86400000).toISOString(),
+  if (!d.orders.some((o) => o.orderNumber === 'CB-1001')) {
+    const demoOrder: Order = {
+      id: 'order_demo_1',
+      orderNumber: 'CB-1001',
+      customerId: 'user_customer_1',
+      status: 'booked',
+      receiverName: 'Amit Verma',
+      receiverPhone: '+91 98765 00001',
+      receiverAddress: '42, Karol Bagh, New Delhi, Delhi 110005',
+      destinationCountry: 'India',
+      weightKg: 1,
+      chargedWeightKg: 1,
+      actualWeightKg: undefined,
+      items: [{ id: 'item_1', description: 'Documents', weightKg: 1, amount: 290 }],
+      amount: 290,
+      currency: 'INR',
+      margin: 20,
+      indiaPostRate: 95,
+      paymentStatus: 'paid',
+      statusHistory: [{ status: 'booked', at: now() }],
+      createdAt: now(),
+      updatedAt: now(),
+      pickupScheduledAt: new Date(Date.now() + 86400000).toISOString(),
+    }
+    d.orders.push(demoOrder)
+    createPayment({ orderId: demoOrder.id, amount: demoOrder.amount, method: 'razorpay', status: 'paid', reference: 'pay_demo_1' })
+    d.pickups.push({
+      id: 'pickup_demo_1',
+      orderId: demoOrder.id,
+      agentId: 'user_agent_1',
+      status: 'scheduled',
+      updatedAt: now(),
+    })
   }
-  d.orders.push(demoOrder)
-  createPayment({ orderId: demoOrder.id, amount: demoOrder.amount, method: 'razorpay', status: 'paid', reference: 'pay_demo_1' })
-  d.pickups.push({
-    id: 'pickup_demo_1',
-    orderId: demoOrder.id,
-    agentId: 'user_agent_1',
-    status: 'scheduled',
-    updatedAt: now(),
-  })
 
-  writeStore(d)
-  cached = d
+  // Backfill status history for orders seeded before this field existed.
+  let backfilled = false
+  for (const order of d.orders) {
+    if (!order.statusHistory?.length) {
+      order.statusHistory = [{ status: order.status, at: order.createdAt }]
+      backfilled = true
+    }
+  }
+
+  if (backfilled) writeStore(d)
+  else cached = d
 }

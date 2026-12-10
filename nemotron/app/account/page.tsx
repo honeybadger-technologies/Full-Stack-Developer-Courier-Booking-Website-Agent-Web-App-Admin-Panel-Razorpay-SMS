@@ -68,7 +68,7 @@ export default function AccountPage() {
           <table>
             <thead>
               <tr>
-                <th>Order</th><th>Destination</th><th>Weight</th><th>Amount</th><th>Status</th><th>Track</th>
+                <th>Order</th><th>Destination</th><th>Weight</th><th>Amount</th><th>Payment</th><th>Status</th><th>Track</th>
               </tr>
             </thead>
             <tbody>
@@ -78,6 +78,7 @@ export default function AccountPage() {
                   <td>{o.destinationCountry}</td>
                   <td>{o.weightKg} kg</td>
                   <td>{formatMoney(o.amount)}</td>
+                  <td>{o.paymentStatus}</td>
                   <td>{o.status.replace(/_/g, ' ')}</td>
                   <td><a href={`/track/${o.orderNumber}`} className="text-brand-600 text-sm underline">Track</a></td>
                 </tr>

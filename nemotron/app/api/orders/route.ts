@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from 'next/server'
 import { listOrders, createOrder, updateOrder } from '@/lib/store'
 import { orderSchema } from '@/lib/validators'
 import { requireRole } from '@/lib/auth'
+import { calculatePrice } from '@/lib/pricing'
 import { type Role, type OrderStatus } from '@/lib/store'
 
 async function guard(allowed: Role[]) {
@@ -32,9 +33,18 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
     const input = orderSchema.parse(body)
-    // Sum parcel amounts, weight = total weight
     const weightKg = input.items.reduce((s, it) => s + it.weightKg, 0)
-    const amount = input.items.reduce((s, it) => s + it.amount, 0)
+    // Price the parcel server-side so the customer cannot dictate the rate.
+    // No matching rate => refuse the booking with a clear error.
+    let price: { indiaPostRate: number; margin: number; total: number; currency: string }
+    try {
+      price = calculatePrice(input.destinationCountry, weightKg)
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'No shipping rate available' },
+        { status: 400 }
+      )
+    }
     const order = createOrder({
       customerId: user.id,
       receiverName: input.receiverName,
@@ -44,11 +54,11 @@ export async function POST(req: NextRequest) {
       destinationPincode: input.destinationPincode,
       weightKg,
       chargedWeightKg: weightKg,
-      items: input.items,
-      amount,
-      currency: 'INR',
-      margin: 0,
-      indiaPostRate: 0,
+      items: input.items.map((it) => ({ ...it, amount: price.total })),
+      amount: price.total,
+      currency: price.currency,
+      margin: price.margin,
+      indiaPostRate: price.indiaPostRate,
       pickupScheduledAt: undefined,
     })
     return NextResponse.json(order, { status: 201 })

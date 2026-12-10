@@ -1,10 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSession } from '@/components/useSession'
+import { useRouter } from 'next/navigation'
+import { formatMoney } from '@/lib/currency'
 
 export default function BookPage() {
   const { user } = useSession()
+  const router = useRouter()
   const [receiverName, setReceiverName] = useState('')
   const [receiverPhone, setReceiverPhone] = useState('')
   const [receiverAddress, setReceiverAddress] = useState('')
@@ -12,13 +15,43 @@ export default function BookPage() {
   const [weight, setWeight] = useState('1')
   const [description, setDescription] = useState('Documents')
   const [submitting, setSubmitting] = useState(false)
+  const [price, setPrice] = useState<{ indiaPostRate: number; margin: number; total: number; currency: string } | null>(null)
+  const [priceError, setPriceError] = useState('')
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
+
+  const calculatePrice = async () => {
+    const w = Number(weight)
+    if (!w || w <= 0) return
+    setPriceError('')
+    try {
+      const res = await fetch('/api/prices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ destinationCountry: country, weightKg: w }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'No shipping rate available')
+      setPrice(data)
+    } catch (err) {
+      setPrice(null)
+      setPriceError(err instanceof Error ? err.message : 'No shipping rate available')
+    }
+  }
+
+  useEffect(() => {
+    calculatePrice()
+  }, [country, weight])
 
   const book = async (e: React.FormEvent) => {
     e.preventDefault()
     setSubmitting(true)
     setMessage(null)
-    const amount = Number(weight) * 100 // placeholder; price comes from calculator in real flow
+    if (!price) {
+      setMessage({ kind: 'error', text: priceError || 'Calculate a price before booking' })
+      setSubmitting(false)
+      return
+    }
+    const w = Number(weight)
     try {
       const res = await fetch('/api/orders', {
         method: 'POST',
@@ -28,14 +61,15 @@ export default function BookPage() {
           receiverPhone,
           receiverAddress,
           destinationCountry: country,
-          weightKg: Number(weight),
-          items: [{ description, weightKg: Number(weight), amount }],
+          weightKg: w,
+          items: [{ description, weightKg: w, amount: price.total }],
         }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Booking failed')
-      setMessage({ kind: 'success', text: `Booked ${data.orderNumber}` })
-      setReceiverName(''); setReceiverPhone(''); setReceiverAddress(''); setDescription(''); setWeight('1')
+      // Take the customer to pay for the order they just booked.
+      router.push(`/pay/${data.orderNumber}`)
+      router.refresh()
     } catch (err) {
       setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Booking failed' })
     } finally {
@@ -88,8 +122,36 @@ export default function BookPage() {
             <label className="label" htmlFor="book-description">Description</label>
             <input className="input" id="book-description" value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
-          <button className="btn btn-primary w-full" disabled={submitting}>
-            {submitting ? 'Booking...' : 'Book parcel'}
+
+          <div className="card p-3 bg-gray-50 border border-gray-100">
+            <p className="text-sm text-gray-600">Price before you book</p>
+            {priceError ? (
+              <p className="text-sm text-red-700">{priceError}</p>
+            ) : price ? (
+              <div className="space-y-1">
+                <p className="text-sm text-gray-600 flex justify-between">
+                  <span>India Post rate</span>
+                  <span>{formatMoney(price.indiaPostRate, price.currency)}</span>
+                </p>
+                <p className="text-sm text-gray-600 flex justify-between">
+                  <span>Fixed margin</span>
+                  <span>{formatMoney(price.margin, price.currency)}</span>
+                </p>
+                <p className="text-base font-bold text-gray-900 flex justify-between">
+                  <span>Total</span>
+                  <span>{formatMoney(price.total, price.currency)}</span>
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm text-gray-600">Calculating…</p>
+            )}
+          </div>
+
+          <button
+            className="btn btn-primary w-full"
+            disabled={submitting || !price || !!priceError}
+          >
+            {submitting ? 'Booking...' : priceError ? 'No rate for this parcel' : 'Book parcel'}
           </button>
         </div>
         {message && (

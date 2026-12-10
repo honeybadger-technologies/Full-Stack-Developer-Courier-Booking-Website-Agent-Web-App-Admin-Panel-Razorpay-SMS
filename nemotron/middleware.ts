@@ -9,8 +9,15 @@ export async function middleware(request: NextRequest) {
   const url = new URL(request.url)
   const { pathname } = url
 
-  // Leave the sign-in pages and the sign-in API unprotected.
-  if (OPEN_PATHS.includes(pathname) || OPEN_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+  // Leave the sign-in pages, the sign-in API, and fully public API routes
+  // (price quotes, public tracking, logout) unprotected.
+  if (
+    OPEN_PATHS.includes(pathname) ||
+    OPEN_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
+    pathname === '/api/prices' ||
+    pathname === '/api/logout' ||
+    pathname.startsWith('/api/track/')
+  ) {
     return NextResponse.next()
   }
 

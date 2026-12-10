@@ -6,7 +6,7 @@ export default async function StickerPage({ params }: { params: Promise<{ orderN
   const order = getOrder(orderNumber)
   if (!order) return <div>Order not found</div>
 
-  const qr = qrSVG(order.orderNumber, 220)
+  const qr = await qrSVG(order.orderNumber, 220)
 
   return (
     <div className="print-page p-2" style={{ width: '105mm', minHeight: '148mm', margin: '0 auto', background: '#fff' }}>

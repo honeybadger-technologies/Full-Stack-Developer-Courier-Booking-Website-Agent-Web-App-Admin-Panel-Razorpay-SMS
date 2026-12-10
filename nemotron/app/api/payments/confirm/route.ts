@@ -22,7 +22,6 @@ export async function POST(req: Request) {
       paymentStatus: 'paid',
       razorpayPaymentId,
       razorpayOrderId,
-      status: 'picked_up',
     })
     if (updated) {
       createPayment({ orderId, amount: order.amount, method: 'razorpay', status: 'paid', reference: razorpayPaymentId })

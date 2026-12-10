@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSession } from '@/components/useSession'
 
 export default function PickupSchedulePage() {
@@ -9,6 +9,10 @@ export default function PickupSchedulePage() {
   const [date, setDate] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
+
+  useEffect(() => {
+    setOrderId(new URLSearchParams(window.location.search).get('order') || '')
+  }, [])
 
   if (!user) {
     return (
@@ -24,16 +28,26 @@ export default function PickupSchedulePage() {
     setSubmitting(true)
     setMessage(null)
     try {
-      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`)
-      const order = await res.json()
-      if (!res.ok) throw new Error(order.error || 'Order not found')
+      // Confirm the order belongs to the signed-in customer.
+      const orderRes = await fetch(`/api/orders/${encodeURIComponent(orderId)}`)
+      const order = await orderRes.json()
+      if (!orderRes.ok) throw new Error(order.error || 'Order not found')
       if (order.customerId !== user.id) throw new Error('Not your order')
-      await fetch('/api/orders', {
-        method: 'PATCH',
+
+      // Create a pickup the agent can see and act on.
+      const pickupRes = await fetch('/api/pickups', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pickupScheduledAt: date, status: 'booked' }),
+        body: JSON.stringify({ orderId }),
       })
-      setMessage({ kind: 'success', text: `Pickup scheduled for ${order.orderNumber} on ${date}` })
+      const pickup = await pickupRes.json()
+      if (!pickupRes.ok) throw new Error(pickup.error || 'Failed to schedule pickup')
+
+      setMessage({
+        kind: 'success',
+        text: `Pickup scheduled for ${order.orderNumber} on ${date || 'the selected date'}`,
+      })
+      setDate('')
     } catch (err) {
       setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to schedule' })
     } finally {

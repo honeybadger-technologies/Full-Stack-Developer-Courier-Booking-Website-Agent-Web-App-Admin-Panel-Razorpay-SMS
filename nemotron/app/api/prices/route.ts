@@ -12,7 +12,7 @@ export async function POST(req: Request) {
     const body = await req.json()
     const input = schema.parse(body)
     return NextResponse.json(calculatePrice(input.destinationCountry, input.weightKg))
-  } catch {
-    return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+  } catch (err) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Invalid request' }, { status: 400 })
   }
 }

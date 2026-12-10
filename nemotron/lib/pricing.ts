@@ -12,17 +12,17 @@ export interface PriceBreakdown {
 
 export function calculatePrice(destinationCountry: string, weightKg: number): PriceBreakdown {
   const rate = findRate(destinationCountry, weightKg)
-  const indiaPostRate = rate?.indiaPostRate ?? 0
-  const margin = rate?.margin ?? 0
-  const currency = rate?.currency ?? 'INR'
+  if (!rate) {
+    throw new Error(`No shipping rate for ${destinationCountry} at ${weightKg} kg`)
+  }
   return {
     destinationCountry,
     weightKg,
-    rateId: rate?.id,
-    indiaPostRate,
-    margin,
-    total: indiaPostRate + margin,
-    currency,
+    rateId: rate.id,
+    indiaPostRate: rate.indiaPostRate,
+    margin: rate.margin,
+    total: rate.indiaPostRate + rate.margin,
+    currency: rate.currency,
   }
 }
 

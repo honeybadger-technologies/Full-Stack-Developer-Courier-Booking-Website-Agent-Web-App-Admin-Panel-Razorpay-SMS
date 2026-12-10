@@ -1,30 +1,48 @@
 'use client'
 
-import { useState } from 'react'
-import { formatMoney } from '@/lib/currency'
-import { type Order } from '@/lib/store'
+import { useEffect, useState } from 'react'
+import { useSession } from '@/components/useSession'
 
-export default function TrackPage() {
+type Tracking = {
+  orderNumber: string
+  status: string
+  statusHistory: { status: string; at: string; by?: string }[]
+  trackingNumber?: string
+  trackingCarrier?: string
+  trackingLink?: string
+}
+
+export default function TrackPage({ params }: { params: Promise<{ orderId: string }> }) {
+  const { user } = useSession()
   const [orderId, setOrderId] = useState('')
-  const [order, setOrder] = useState<Order | null>(null)
+  const [tracking, setTracking] = useState<Tracking | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const track = async () => {
+  const track = async (id: string) => {
     setLoading(true)
     setError('')
-    setOrder(null)
+    setTracking(null)
     try {
-      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`)
+      const res = await fetch(`/api/track/${encodeURIComponent(id)}`)
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Not found')
-      setOrder(data)
+      setTracking(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Order not found')
     } finally {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    let mounted = true
+    params.then((p) => {
+      if (!mounted) return
+      track(p.orderId)
+    })
+    return () => { mounted = false }
+  }, [params])
 
   return (
     <div className="max-w-md mx-auto px-4 py-8">
@@ -35,26 +53,51 @@ export default function TrackPage() {
             <label className="label" htmlFor="track-order-id">Order ID (e.g. CB-1001)</label>
             <input className="input" id="track-order-id" value={orderId} onChange={(e) => setOrderId(e.target.value)} />
           </div>
-          <button className="btn btn-primary w-full" onClick={track} disabled={loading}>
+          <button className="btn btn-primary w-full" onClick={() => track(orderId)} disabled={loading}>
             {loading ? 'Looking up...' : 'Track'}
           </button>
           {error && <p className="text-sm text-red-600">{error}</p>}
         </div>
       </div>
-      {order && (
+      {tracking && (
         <div className="mt-6 card">
-          <h3 className="font-semibold text-gray-900 mb-2">Order {order.orderNumber}</h3>
-          <p className="text-sm text-gray-600">{order.receiverName} — {order.receiverAddress}</p>
-          <p className="text-sm text-gray-600">{order.destinationCountry} • {order.weightKg} kg • {order.amount && formatMoney(order.amount)}</p>
-          <div className="mt-4">
-            <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${statusColor(order.status)}`}>
-              {order.status.replace(/_/g, ' ').replace(/\b\w/g, (match: string) => match.toUpperCase())}
+          <h3 className="font-semibold text-gray-900 mb-2">Order {tracking.orderNumber}</h3>
+          <p className="text-sm text-gray-600">
+            Status{' '}
+            <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${statusColor(tracking.status)}`}>
+              {tracking.status.replace(/_/g, ' ').replace(/\b\w/g, (match: string) => match.toUpperCase())}
             </span>
-          </div>
-          {order.trackingNumber && (
-            <div className="mt-3 text-sm text-gray-600">
-              Tracking: <span className="font-mono">{order.trackingNumber}</span> ({order.trackingCarrier || 'India Post'})
+          </p>
+          {tracking.statusHistory.length > 0 && (
+            <div className="mb-4">
+              <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Status history</p>
+              <div className="space-y-1">
+                {tracking.statusHistory.map((entry, i) => (
+                  <div key={i} className="text-sm text-gray-600 flex justify-between">
+                    <span>{entry.status.replace(/_/g, ' ')}</span>
+                    <span className="text-xs text-gray-400 font-mono">{new Date(entry.at).toLocaleString()}</span>
+                  </div>
+                ))}
+              </div>
             </div>
+          )}
+          {tracking.trackingNumber && (
+            <div className="mt-3 text-sm text-gray-600">
+              Tracking: <span className="font-mono">{tracking.trackingNumber}</span> ({tracking.trackingCarrier || 'India Post'}){' '}
+              {tracking.trackingLink && (
+                <a href={tracking.trackingLink} target="_blank" rel="noopener" className="text-brand-600 underline ml-2">
+                  View on India Post
+                </a>
+              )}
+            </div>
+          )}
+          {user && (
+            <a
+              href={`/pickup-schedule?order=${encodeURIComponent(tracking.orderNumber)}`}
+              className="mt-4 inline-block btn btn-outline text-sm"
+            >
+              Schedule a pickup for this order
+            </a>
           )}
         </div>
       )}
@@ -73,4 +116,3 @@ function statusColor(status: string): string {
   }
   return map[status] || 'bg-gray-50 text-gray-700 border-gray-100'
 }
-

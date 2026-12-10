@@ -15,12 +15,27 @@ export default function AgentPickupPage({ params }: { params: Promise<{ id: stri
 
   useEffect(() => {
     let mounted = true
-    params.then((p) => {
+    params.then(async (p) => {
       if (!mounted) return
-      fetch(`/api/orders/${encodeURIComponent(p.id)}`)
-        .then((r) => r.json())
-        .then((data) => { if (mounted) { setOrder(data); setActualWeight(String(data?.chargedWeightKg || '')) } })
-        .finally(() => { if (mounted) setLoading(false) })
+      try {
+        // p.id is the pickup id; look up the pickup, then its order.
+        const pickupsRes = await fetch('/api/pickups')
+        const pickups = await pickupsRes.json()
+        const pickup = Array.isArray(pickups) ? pickups.find((x: { id: string }) => x.id === p.id) : null
+        if (!mounted) return
+        if (!pickup) {
+          setLoading(false)
+          return
+        }
+        const orderRes = await fetch(`/api/orders/${encodeURIComponent(pickup.orderId)}`)
+        const order = await orderRes.json()
+        if (mounted) {
+          setOrder(order)
+          setActualWeight(String(order?.chargedWeightKg || ''))
+        }
+      } finally {
+        if (mounted) setLoading(false)
+      }
     })
     return () => { mounted = false }
   }, [params])
