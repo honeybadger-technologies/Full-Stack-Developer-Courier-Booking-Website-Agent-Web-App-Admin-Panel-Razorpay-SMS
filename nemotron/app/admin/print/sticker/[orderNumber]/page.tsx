@@ -6,7 +6,7 @@ export default async function StickerPage({ params }: { params: Promise<{ orderN
   const order = getOrder(orderNumber)
   if (!order) return <div>Order not found</div>
 
-  const qr = await qrSVG(order.orderNumber, 220)
+  const qr = await qrSVG(order.orderNumber, 240)
 
   return (
     <div className="print-page p-2" style={{ width: '105mm', minHeight: '148mm', margin: '0 auto', background: '#fff' }}>
@@ -34,8 +34,8 @@ export default async function StickerPage({ params }: { params: Promise<{ orderN
           <div><div className="font-bold uppercase">Status</div><div>{order.status}</div></div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="w-32 h-32" dangerouslySetInnerHTML={{ __html: qr }} />
+        <div className="flex items-start gap-4 mb-4">
+          <div className="w-60 h-60 flex-shrink-0" dangerouslySetInnerHTML={{ __html: qr }} />
           <div className="flex-1">
             <div className="text-[10px] font-bold uppercase text-gray-600 mb-1">Scan QR</div>
             <div className="text-[9px] text-gray-700">Order: {order.orderNumber}</div>

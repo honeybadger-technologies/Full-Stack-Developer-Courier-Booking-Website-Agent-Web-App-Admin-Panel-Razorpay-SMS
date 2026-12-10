@@ -17,6 +17,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Link href="/admin/orders" className="text-sm font-medium text-gray-600 hover:text-brand-600">Orders</Link>
               <Link href="/admin/rates" className="text-sm font-medium text-gray-600 hover:text-brand-600">Rates</Link>
               <Link href="/admin/payments" className="text-sm font-medium text-gray-600 hover:text-brand-600">Payments</Link>
+              <Link href="/admin/notifications" className="text-sm font-medium text-gray-600 hover:text-brand-600">Notifications</Link>
+              <Link href="/admin/customers" className="text-sm font-medium text-gray-600 hover:text-brand-600">Customers</Link>
+              <Link href="/admin/agents" className="text-sm font-medium text-gray-600 hover:text-brand-600">Agents</Link>
               <button
                 onClick={() => {
                   document.cookie = 'cb_session=; path=/; max-age=0'

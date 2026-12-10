@@ -209,6 +209,17 @@ export function getUser(id: string): User | undefined {
   return data().users.find((u) => u.id === id)
 }
 
+export function listUsers(): Omit<User, 'passwordHash'>[] {
+  return data().users.map((u) => ({
+    id: u.id,
+    email: u.email,
+    name: u.name,
+    role: u.role,
+    phone: u.phone,
+    createdAt: u.createdAt,
+  }))
+}
+
 export function createUser(input: {
   email: string; password: string; name: string; role: Role; phone?: string
 }): User {
@@ -406,6 +417,10 @@ export function createPickup(input: {
   return pickup
 }
 
+export function getPickup(pickupId: string): Pickup | undefined {
+  return data().pickups.find((p) => p.id === pickupId)
+}
+
 export function listPickups(filters?: { agentId?: string; status?: string }): Pickup[] {
   let pickups = [...data().pickups]
   if (filters?.agentId) pickups = pickups.filter((p) => p.agentId === filters.agentId)
@@ -436,6 +451,7 @@ const SEED_RATES: Rate[] = [
   { id: 'rate_9', destinationCountry: 'Australia', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 1400, margin: 150, currency: 'INR', updatedAt: now() },
   { id: 'rate_10', destinationCountry: 'India', weightMinKg: 2, weightMaxKg: 5, indiaPostRate: 140, margin: 30, currency: 'INR', updatedAt: now() },
   { id: 'rate_11', destinationCountry: 'USA', weightMinKg: 1, weightMaxKg: 2, indiaPostRate: 1600, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_12', destinationCountry: 'USA', weightMinKg: 2, weightMaxKg: 5, indiaPostRate: 2200, margin: 150, currency: 'INR', updatedAt: now() },
 ]
 
 // ---------- Seed demo data ----------

@@ -1,32 +1,30 @@
 import { NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
+import { parseUploadedFile } from '@/lib/upload'
 
-// Parse a CSV of parcels for multi-parcel booking. Expected columns:
-// description, weightKg, amount
 export async function POST(req: Request) {
   const user = await requireRole(['customer'])
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  try {
-    const text = await req.text()
-    const lines = text.trim().split(/\r?\n/).filter((l) => l.length)
-    if (lines.length === 0) return NextResponse.json({ error: 'Empty file' }, { status: 400 })
-    const header = lines[0].split(',').map((h) => h.trim())
-    const descIdx = header.indexOf('description')
-    const weightIdx = header.indexOf('weightKg')
-    const amountIdx = header.indexOf('amount')
-    if (descIdx === -1 || weightIdx === -1 || amountIdx === -1) {
-      return NextResponse.json({ error: 'CSV must have description,weightKg,amount columns' }, { status: 400 })
+
+  let buffer: Buffer | null = null
+  let fileName = ''
+  let text = ''
+  const contentType = req.headers.get('content-type') || ''
+
+  if (contentType.includes('multipart/form-data')) {
+    const form = await req.formData()
+    const file = form.get('file') as File | null
+    if (!file) return NextResponse.json({ error: 'No file uploaded' }, { status: 400 })
+    fileName = file.name
+    buffer = Buffer.from(await file.arrayBuffer())
+    if (/\.csv$/i.test(fileName)) {
+      text = buffer.toString('utf8')
+      buffer = null
     }
-    const items = lines.slice(1).map((line) => {
-      const cols = line.split(',').map((c) => c.trim())
-      return {
-        description: cols[descIdx] || 'Parcel',
-        weightKg: Number(cols[weightIdx]) || 0,
-        amount: Number(cols[amountIdx]) || 0,
-      }
-    })
-    return NextResponse.json({ items })
-  } catch {
-    return NextResponse.json({ error: 'Failed to parse file' }, { status: 400 })
+  } else {
+    text = await req.text()
   }
+
+  const rows = parseUploadedFile(buffer, fileName, text)
+  return NextResponse.json({ rows })
 }

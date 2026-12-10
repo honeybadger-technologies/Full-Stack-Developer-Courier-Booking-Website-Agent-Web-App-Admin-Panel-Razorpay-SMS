@@ -84,8 +84,8 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ord
           <h3 className="font-semibold text-sm">Print</h3>
           <div className="space-y-2">
             <a href={`/admin/print/sticker/${order.orderNumber}`} className="btn btn-outline w-full">Print A6 sticker</a>
-            <a href={`/admin/print/customs/${order.orderNumber}`} className="btn btn-outline w-full">Print CN22/CN23 customs</a>
-            <a href={`/admin/print/invoice/${order.orderNumber}`} className="btn btn-outline w-full">Print GST invoice</a>
+            <a href={`/api/print/customs/${order.orderNumber}`} className="btn btn-outline w-full">Download CN22/CN23 customs PDF</a>
+            <a href={`/api/print/invoice/${order.orderNumber}`} className="btn btn-outline w-full">Download GST invoice PDF</a>
           </div>
         </div>
       </div>

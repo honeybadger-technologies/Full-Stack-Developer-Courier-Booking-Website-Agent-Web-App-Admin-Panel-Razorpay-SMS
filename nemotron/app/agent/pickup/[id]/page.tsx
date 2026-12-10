@@ -1,24 +1,90 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { formatMoney } from '@/lib/currency'
-import { type Order, type OrderStatus } from '@/lib/store'
+import { type Order } from '@/lib/store'
+import {
+  Html5Qrcode,
+  type CameraDevice,
+  type Html5QrcodeCameraScanConfig,
+} from 'html5-qrcode'
+
+const ORDER_RE = /CB-\d{4}/
+const QR_READER_ID = 'agent-qr-reader'
+
+function QrScanner({ onDecoded }: { onDecoded: (text: string) => void }) {
+  const readerRef = useRef<HTMLDivElement>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let mounted = true
+    let scanner: Html5Qrcode | null = null
+    const start = async () => {
+      try {
+        scanner = new Html5Qrcode(QR_READER_ID)
+        const cameras: CameraDevice[] = await Html5Qrcode.getCameras()
+        const camera =
+          cameras.find((c) => /back|rear|environment/i.test(c.label || '')) || cameras[0]
+        if (!camera) throw new Error('No camera found')
+        await scanner.start(
+          camera.id,
+          { fps: 10, qrbox: { width: 250, height: 250 } } as Html5QrcodeCameraScanConfig,
+          (decodedText: string) => {
+            if (mounted) onDecoded(decodedText)
+          },
+          () => { /* per-frame scan errors are expected */ }
+        )
+      } catch (err: unknown) {
+        if (mounted) {
+          setError(err instanceof Error ? err.message : 'Camera unavailable — use manual search instead')
+        }
+      }
+    }
+    if (readerRef.current) readerRef.current.id = QR_READER_ID
+    start()
+    return () => {
+      mounted = false
+      const s = scanner
+      if (s) {
+        s.clear()
+        s.stop().catch(() => {})
+      }
+    }
+  }, [onDecoded])
+
+  if (error) {
+    return (
+      <div className="card p-4">
+        <p className="text-sm text-red-700 bg-red-50 p-3 rounded border border-red-100">{error}</p>
+      </div>
+    )
+  }
+  return (
+    <div className="card w-full max-w-md aspect-square">
+      <div ref={readerRef} id={QR_READER_ID} className="w-full h-full" />
+    </div>
+  )
+}
 
 export default function AgentPickupPage({ params }: { params: Promise<{ id: string }> }) {
+  const router = useRouter()
   const [order, setOrder] = useState<Order | null>(null)
+  const [pickupId, setPickupId] = useState('')
   const [loading, setLoading] = useState(true)
 
   const [actualWeight, setActualWeight] = useState('')
   const [photo, setPhoto] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
+  const [scanError, setScanError] = useState('')
 
   useEffect(() => {
     let mounted = true
     params.then(async (p) => {
       if (!mounted) return
       try {
-        // p.id is the pickup id; look up the pickup, then its order.
+        setPickupId(p.id)
         const pickupsRes = await fetch('/api/pickups')
         const pickups = await pickupsRes.json()
         const pickup = Array.isArray(pickups) ? pickups.find((x: { id: string }) => x.id === p.id) : null
@@ -28,10 +94,10 @@ export default function AgentPickupPage({ params }: { params: Promise<{ id: stri
           return
         }
         const orderRes = await fetch(`/api/orders/${encodeURIComponent(pickup.orderId)}`)
-        const order = await orderRes.json()
+        const orderData = await orderRes.json()
         if (mounted) {
-          setOrder(order)
-          setActualWeight(String(order?.chargedWeightKg || ''))
+          setOrder(orderData)
+          setActualWeight(String(orderData?.chargedWeightKg || ''))
         }
       } finally {
         if (mounted) setLoading(false)
@@ -48,46 +114,79 @@ export default function AgentPickupPage({ params }: { params: Promise<{ id: stri
     reader.readAsDataURL(file)
   }
 
-  const search = async () => {
-    if (!searchQuery.trim()) return
+  // Find a pickup for an order number / name / phone and open it.
+  const openOrder = async (query: string) => {
+    if (!query.trim()) return
+    setMessage(null)
+    setScanError('')
     try {
-      await fetch(`/api/orders/${encodeURIComponent(searchQuery)}`)
+      const pickupsRes = await fetch('/api/pickups')
+      const pickups = Array.isArray(await pickupsRes.json()) ? await pickupsRes.json() : []
+      const match = pickups.find((p: { order?: { orderNumber?: string; receiverName?: string; receiverPhone?: string } }) =>
+        p.order?.orderNumber?.toLowerCase() === query.toLowerCase().trim() ||
+        p.order?.receiverName?.toLowerCase().includes(query.toLowerCase()) ||
+        p.order?.receiverPhone?.includes(query.replace(/\s/g, ''))
+      )
+      if (match) {
+        router.push(`/agent/pickup/${match.id}`)
+        router.refresh()
+        return
+      }
+      setScanError(`No pickup found for "${query}"`)
     } catch {
-      // ignored
+      setScanError('Lookup failed')
     }
   }
 
+  const scan = (text: string) => {
+    setScanError('')
+    const found = text.match(ORDER_RE)
+    if (!found) { setScanError('Scanned code is not an order number'); return }
+    openOrder(found[0])
+  }
+
   const update = async (status: 'picked_up' | 'handed_to_office') => {
-    if (!order) return
+    if (!order || !pickupId) return
     setMessage(null)
+    setScanError('')
     const aw = Number(actualWeight)
-    const updates: { status: OrderStatus; actualWeightKg?: number; photoUrl?: string } = { status }
+    const updates: { actualWeightKg?: number; photoUrl?: string; status: 'picked_up' | 'handed_to_office' } = { status }
     if (aw > 0) updates.actualWeightKg = aw
     if (photo) updates.photoUrl = photo
 
     try {
-      const res = await fetch('/api/orders', {
+      const res = await fetch(`/api/pickups/${pickupId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: order.id, ...updates }),
+        body: JSON.stringify(updates),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Update failed')
 
-      // Weight differs -> balance or credit
-      if (aw > 0 && order.chargedWeightKg && aw !== order.chargedWeightKg) {
-        const diff = aw - order.chargedWeightKg
-        const ratePerKg = order.amount / order.chargedWeightKg
-        const balance = diff * ratePerKg
-        const kind = balance > 0 ? 'balance' : 'credit'
-        setMessage({
-          kind: kind === 'balance' ? 'error' : 'success',
-          text: `Weight differs by ${Math.abs(diff).toFixed(2)} kg. Customer ${kind === 'balance' ? 'pays ₹' + balance.toFixed(0) + ' (SMS payment link sent)' : 'gets credit of ₹' + Math.abs(balance).toFixed(0)}`,
-        })
+      const { order: updated, repriced } = data
+      if (updated) setOrder(updated)
+
+      if (repriced) {
+        const { previousAmount, newAmount, balance } = repriced
+        if (balance > 0) {
+          setMessage({
+            kind: 'success',
+            text: `Marked as ${status.replace('_', ' ')}. Repriced ${actualWeight} kg ${order.destinationCountry}: ${formatMoney(newAmount)} (was ${formatMoney(previousAmount)}). Balance due ${formatMoney(balance)} — SMS payment link sent to ${order.receiverPhone}`,
+          })
+        } else if (balance < 0) {
+          setMessage({
+            kind: 'success',
+            text: `Marked as ${status.replace('_', ' ')}. Repriced ${actualWeight} kg ${order.destinationCountry}: ${formatMoney(newAmount)} (was ${formatMoney(previousAmount)}). Credit of ${formatMoney(-balance)} — no payment needed`,
+          })
+        } else {
+          setMessage({
+            kind: 'success',
+            text: `Marked as ${status.replace('_', ' ')}. Price confirmed at ${formatMoney(newAmount)}`,
+          })
+        }
       } else {
         setMessage({ kind: 'success', text: `Marked as ${status.replace('_', ' ')}` })
       }
-      setOrder({ ...order, ...updates, actualWeightKg: aw })
     } catch (err) {
       setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Update failed' })
     }
@@ -106,22 +205,19 @@ export default function AgentPickupPage({ params }: { params: Promise<{ id: stri
         <a href={`https://maps.google.com/?q=${encodeURIComponent(order.receiverAddress)}`} target="_blank" rel="noopener" className="text-sm text-brand-600 underline">Open in map</a>
       </div>
 
-      <div className="card space-y-4">
+      <div className="card space-y-4 mb-4">
         <h3 className="font-semibold">Scan sticker / identify parcel</h3>
         <div className="space-y-3">
+          <QrScanner onDecoded={scan} />
           <div>
             <label className="label" htmlFor="pickup-search">Or search by order ID / name / phone</label>
             <div className="flex gap-2">
               <input className="input flex-1" id="pickup-search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-              <button className="btn btn-outline" onClick={search}>Search</button>
+              <button className="btn btn-outline" onClick={() => openOrder(searchQuery)}>Search</button>
             </div>
           </div>
-          <div>
-            <label className="label" htmlFor="pickup-sticker-photo">Photograph the sticker (camera)</label>
-            <input className="input" id="pickup-sticker-photo" type="file" accept="image/*" capture="environment" onChange={handlePhoto} />
-            {photo && <img src={photo} className="mt-2 rounded border w-32 h-32 object-cover" alt="sticker" />}
-          </div>
-          <p className="text-xs text-gray-500">Phone browsers open the camera. In-app QR decoding requires the html5-qrcode/jsqr package; manual search is the guaranteed fallback.</p>
+          {scanError && <p className="text-sm text-red-700">{scanError}</p>}
+          <p className="text-xs text-gray-500">Scan the sticker QR to open the parcel. Manual search is the fallback.</p>
         </div>
       </div>
 

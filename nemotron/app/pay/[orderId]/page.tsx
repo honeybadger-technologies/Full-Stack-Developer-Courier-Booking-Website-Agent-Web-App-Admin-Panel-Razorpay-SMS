@@ -73,7 +73,15 @@ export default function PayPage({ params }: { params: Promise<{ orderId: string 
       {order && (
         <div className="space-y-4 mb-6">
           <p className="text-sm text-gray-600">Order <span className="font-mono">{order.orderNumber}</span></p>
-          <p className="text-sm text-gray-600">Amount <span className="font-bold">{formatMoney(order.amount)}</span></p>
+          {order.balanceDue && order.balanceDue > 0 ? (
+            <>
+              <p className="text-sm text-gray-600">Original amount <span className="font-bold">{formatMoney(order.amount)}</span></p>
+              <p className="text-sm text-red-700 font-bold">Balance due <span>{formatMoney(order.balanceDue)}</span></p>
+              <p className="text-sm text-gray-600">Pay the balance due to clear the order.</p>
+            </>
+          ) : (
+            <p className="text-sm text-gray-600">Amount <span className="font-bold">{formatMoney(order.amount)}</span></p>
+          )}
           <p className="text-sm text-gray-600">Mode: <span className="font-mono text-xs">{mode === 'test' ? 'TEST (mock Razorpay)' : 'LIVE'}</span></p>
           <p className="text-sm text-gray-600">Accepted: UPI, cards, net banking.</p>
         </div>

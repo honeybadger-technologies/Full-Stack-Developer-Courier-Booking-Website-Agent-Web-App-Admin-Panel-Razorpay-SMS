@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useSession } from '@/components/useSession'
 
 const NAV = [
@@ -11,7 +12,10 @@ const NAV = [
 ]
 
 export default function Navbar() {
+  const pathname = usePathname()
   const { user, loading } = useSession()
+  // Admin and agent areas have their own headers; keep one header per page.
+  if (pathname.startsWith('/admin') || pathname.startsWith('/agent')) return null
 
   const signOut = async () => {
     await fetch('/api/logout', { method: 'POST' })

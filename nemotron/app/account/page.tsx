@@ -80,7 +80,12 @@ export default function AccountPage() {
                   <td>{formatMoney(o.amount)}</td>
                   <td>{o.paymentStatus}</td>
                   <td>{o.status.replace(/_/g, ' ')}</td>
-                  <td><a href={`/track/${o.orderNumber}`} className="text-brand-600 text-sm underline">Track</a></td>
+                  <td>
+                    <a href={`/track/${o.orderNumber}`} className="text-brand-600 text-sm underline">Track</a>{' '}
+                    {o.paymentStatus === 'paid' && (
+                      <a href={`/api/print/invoice/${o.orderNumber}`} className="text-brand-600 text-sm underline">Invoice</a>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
