@@ -15,6 +15,7 @@ export async function middleware(request: NextRequest) {
     OPEN_PATHS.includes(pathname) ||
     OPEN_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
     pathname === '/api/prices' ||
+    pathname === '/api/countries' ||
     pathname === '/api/logout' ||
     pathname.startsWith('/api/track/')
   ) {

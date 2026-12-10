@@ -452,36 +452,73 @@ const SEED_RATES: Rate[] = [
   { id: 'rate_10', destinationCountry: 'India', weightMinKg: 2, weightMaxKg: 5, indiaPostRate: 140, margin: 30, currency: 'INR', updatedAt: now() },
   { id: 'rate_11', destinationCountry: 'USA', weightMinKg: 1, weightMaxKg: 2, indiaPostRate: 1600, margin: 150, currency: 'INR', updatedAt: now() },
   { id: 'rate_12', destinationCountry: 'USA', weightMinKg: 2, weightMaxKg: 5, indiaPostRate: 2200, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_13', destinationCountry: 'UK', weightMinKg: 1, weightMaxKg: 2, indiaPostRate: 1450, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_14', destinationCountry: 'UK', weightMinKg: 2, weightMaxKg: 5, indiaPostRate: 2100, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_15', destinationCountry: 'Australia', weightMinKg: 1, weightMaxKg: 2, indiaPostRate: 1900, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_16', destinationCountry: 'Australia', weightMinKg: 2, weightMaxKg: 5, indiaPostRate: 2800, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_17', destinationCountry: 'Germany', weightMinKg: 0, weightMaxKg: 0.5, indiaPostRate: 1200, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_18', destinationCountry: 'Germany', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 1700, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_19', destinationCountry: 'Germany', weightMinKg: 1, weightMaxKg: 2, indiaPostRate: 2300, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_20', destinationCountry: 'Germany', weightMinKg: 2, weightMaxKg: 5, indiaPostRate: 3200, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_21', destinationCountry: 'Canada', weightMinKg: 0, weightMaxKg: 0.5, indiaPostRate: 1100, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_22', destinationCountry: 'Canada', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 1600, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_23', destinationCountry: 'Canada', weightMinKg: 1, weightMaxKg: 2, indiaPostRate: 2200, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_24', destinationCountry: 'Canada', weightMinKg: 2, weightMaxKg: 5, indiaPostRate: 3000, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_25', destinationCountry: 'UAE', weightMinKg: 0, weightMaxKg: 0.5, indiaPostRate: 900, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_26', destinationCountry: 'UAE', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 1400, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_27', destinationCountry: 'UAE', weightMinKg: 1, weightMaxKg: 2, indiaPostRate: 2000, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_28', destinationCountry: 'UAE', weightMinKg: 2, weightMaxKg: 5, indiaPostRate: 2700, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_29', destinationCountry: 'Singapore', weightMinKg: 0, weightMaxKg: 0.5, indiaPostRate: 950, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_30', destinationCountry: 'Singapore', weightMinKg: 0.5, weightMaxKg: 1, indiaPostRate: 1450, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_31', destinationCountry: 'Singapore', weightMinKg: 1, weightMaxKg: 2, indiaPostRate: 2050, margin: 150, currency: 'INR', updatedAt: now() },
+  { id: 'rate_32', destinationCountry: 'Singapore', weightMinKg: 2, weightMaxKg: 5, indiaPostRate: 2750, margin: 150, currency: 'INR', updatedAt: now() },
 ]
 
 // ---------- Seed demo data ----------
 export function seedDemoData(): void {
   const d = data()
-  if (d.users.length === 0) {
-    const hash = hashPassword('password')
-    d.users.push(
-      { id: 'user_customer_1', email: 'customer@example.com', passwordHash: hash, name: 'Priya Sharma', role: 'customer', phone: '+91 98765 43210', createdAt: now() },
-      { id: 'user_agent_1', email: 'agent@example.com', passwordHash: hash, name: 'Rajesh Kumar', role: 'agent', phone: '+91 91234 56780', createdAt: now() },
-      { id: 'user_admin_1', email: 'admin@example.com', passwordHash: hash, name: 'Admin User', role: 'admin', phone: '+91 91234 56781', createdAt: now() }
-    )
+  // Add only the demo users that are missing; never rewrite an existing record
+  // (so the "Joined" date stays stable across server restarts).
+  const hash = hashPassword('password')
+  const DEMO_USERS: User[] = [
+    { id: 'user_customer_1', email: 'customer@example.com', passwordHash: hash, name: 'Priya Sharma', role: 'customer', phone: '+91 98765 43210', createdAt: now() },
+    { id: 'user_agent_1', email: 'agent@example.com', passwordHash: hash, name: 'Rajesh Kumar', role: 'agent', phone: '+91 91234 56780', createdAt: now() },
+    { id: 'user_admin_1', email: 'admin@example.com', passwordHash: hash, name: 'Admin User', role: 'admin', phone: '+91 91234 56781', createdAt: now() },
+  ]
+  for (const u of DEMO_USERS) {
+    if (!d.users.some((existing) => existing.email.toLowerCase() === u.email.toLowerCase())) {
+      d.users.push(u)
+    }
   }
 
-  // Keep the rate table complete on older stores (idempotent upsert by id).
+  // Seed only the rate tiers that are missing. Existing tiers are never
+  // rewritten (so admin rate changes and a demo user's "joined" date survive
+  // every server start). One source of truth for every country dropdown.
   for (const rate of SEED_RATES) {
-    setRate({
-      destinationCountry: rate.destinationCountry,
-      weightMinKg: rate.weightMinKg,
-      weightMaxKg: rate.weightMaxKg,
-      indiaPostRate: rate.indiaPostRate,
-      margin: rate.margin,
-      currency: rate.currency,
-    })
+    const exists = d.rates.some(
+      (r) =>
+        r.destinationCountry === rate.destinationCountry &&
+        r.weightMinKg === rate.weightMinKg &&
+        r.weightMaxKg === rate.weightMaxKg
+    )
+    if (!exists) {
+      setRate({
+        destinationCountry: rate.destinationCountry,
+        weightMinKg: rate.weightMinKg,
+        weightMaxKg: rate.weightMaxKg,
+        indiaPostRate: rate.indiaPostRate,
+        margin: rate.margin,
+        currency: rate.currency,
+      })
+    }
   }
 
   const SEED_SETTINGS: Setting[] = [
     { key: 'brand_name', value: 'Delhi Courier' },
     { key: 'brand_tagline', value: 'Branded international courier booking' },
     { key: 'gst_number', value: '07AABCU1234R1ZP' },
+    { key: 'gst_rate', value: '18' },
+    { key: 'sac_code', value: '996811' },
     { key: 'admin_office_address', value: 'India Post Booking Office, Connaught Place, New Delhi, Delhi 110001' },
     { key: 'razorpay_mode', value: 'test' },
     { key: 'sms_provider', value: 'mock (MSG91)' },

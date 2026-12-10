@@ -1,10 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { type Payment } from '@/lib/store'
+import { type Payment, type Order } from '@/lib/store'
+import { formatMoney } from '@/lib/currency'
 
 export default function AdminPaymentsPage() {
   const [payments, setPayments] = useState<Payment[]>([])
+  const [orders, setOrders] = useState<Order[]>([])
   const [orderId, setOrderId] = useState('')
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<'cash' | 'bank_transfer'>('cash')
@@ -14,12 +16,31 @@ export default function AdminPaymentsPage() {
 
   useEffect(() => {
     let mounted = true
-    fetch('/api/payments')
-      .then((r) => r.json())
-      .then((data) => { if (!mounted) return; setPayments(Array.isArray(data) ? data : []); setLoading(false) })
+    Promise.all([
+      fetch('/api/payments').then((r) => r.json()),
+      fetch('/api/orders').then((r) => r.json()),
+    ])
+      .then(([paymentsData, ordersData]) => {
+        if (!mounted) return
+        setPayments(Array.isArray(paymentsData) ? paymentsData : [])
+        setOrders(Array.isArray(ordersData) ? ordersData : [])
+        setLoading(false)
+      })
       .catch(() => setLoading(false))
     return () => { mounted = false }
   }, [])
+
+  const orderById = new Map(orders.map((o) => [o.id, o]))
+
+  // Per-order reconciliation: amount due vs total paid.
+  const reconciliation = orders.map((o) => {
+    const due = (o.balanceDue ?? 0) > 0 ? o.balanceDue! : o.amount
+    const paid = payments
+      .filter((p) => p.orderId === o.id)
+      .reduce((s, p) => s + p.amount, 0)
+    const status = paid === 0 ? 'pending' : paid >= due ? 'reconciled' : 'underpaid'
+    return { order: o, due, paid, status }
+  })
 
   const record = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -34,6 +55,9 @@ export default function AdminPaymentsPage() {
       if (!res.ok) throw new Error(data.error || 'Failed')
       setMessage({ kind: 'success', text: 'Payment recorded' })
       setOrderId(''); setAmount(''); setReference('')
+      // Refresh payments so the new payment and reconciliation show.
+      const paymentsData = await fetch('/api/payments').then((r) => r.json())
+      setPayments(Array.isArray(paymentsData) ? paymentsData : [])
     } catch (err) {
       setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to record' })
     }
@@ -46,12 +70,12 @@ export default function AdminPaymentsPage() {
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-xl font-bold text-gray-900">Payments</h2>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="card p-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-1 card p-4">
           <h3 className="font-semibold mb-4">Record cash / bank transfer</h3>
           <form onSubmit={record} className="space-y-3">
             <div>
-              <label className="label" htmlFor="pay-order-id">Order ID</label>
+              <label className="label" htmlFor="pay-order-id">Order ID / number</label>
               <input className="input" id="pay-order-id" required value={orderId} onChange={(e) => setOrderId(e.target.value)} />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -79,29 +103,82 @@ export default function AdminPaymentsPage() {
             </div>
           )}
         </div>
-        <div className="card overflow-auto">
+
+        <div className="lg:col-span-2 card overflow-auto">
           <h3 className="font-semibold mb-4 p-4 border-b border-gray-200">All payments</h3>
-          <table>
+          <table className="w-full text-sm">
             <thead>
-              <tr><th className="text-left">Order</th><th className="text-left">Method</th><th className="text-right">Amount</th><th className="text-left">Status</th><th className="text-left">Reference</th></tr>
+              <tr>
+                <th className="text-left p-3 border-b">Order</th>
+                <th className="text-left p-3 border-b">Method</th>
+                <th className="text-right p-3 border-b">Amount</th>
+                <th className="text-left p-3 border-b">Status</th>
+                <th className="text-left p-3 border-b">Reference</th>
+                <th className="text-left p-3 border-b">Recorded</th>
+              </tr>
             </thead>
             <tbody>
               {payments.length === 0 ? (
-                <tr><td colSpan={5} className="text-gray-600 p-4">No payments recorded.</td></tr>
+                <tr><td colSpan={6} className="text-gray-600 p-4">No payments recorded.</td></tr>
               ) : (
-                payments.map((p) => (
-                  <tr key={p.id}>
-                    <td className="border-b border-gray-100 p-3 font-mono text-xs">{p.orderId}</td>
-                    <td className="border-b border-gray-100 p-3 text-xs">{p.method}</td>
-                    <td className="border-b border-gray-100 p-3 text-right text-xs">{p.amount}</td>
-                    <td className="border-b border-gray-100 p-3 text-xs">{p.status}</td>
-                    <td className="border-b border-gray-100 p-3 text-xs font-mono">{p.reference || '-'}</td>
-                  </tr>
-                ))
+                payments.map((p) => {
+                  const order = orderById.get(p.orderId)
+                  return (
+                    <tr key={p.id} className="border-b border-gray-100">
+                      <td className="p-3 font-mono text-xs">{order ? order.orderNumber : p.orderId}</td>
+                      <td className="p-3 text-xs">{p.method}</td>
+                      <td className="p-3 text-right text-xs">{formatMoney(p.amount)}</td>
+                      <td className="p-3 text-xs">{p.status}</td>
+                      <td className="p-3 text-xs font-mono">{p.reference || '-'}</td>
+                      <td className="p-3 text-xs text-gray-500">{new Date(p.createdAt).toLocaleString()}</td>
+                    </tr>
+                  )
+                })
               )}
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div className="mt-8 card overflow-auto">
+        <h3 className="font-semibold mb-4 p-4 border-b border-gray-200">Order reconciliation (paid vs due)</h3>
+        <table className="w-full text-sm">
+          <thead>
+            <tr>
+              <th className="text-left p-3 border-b">Order</th>
+              <th className="text-right p-3 border-b">Amount due</th>
+              <th className="text-right p-3 border-b">Paid</th>
+              <th className="text-left p-3 border-b">Reconciled?</th>
+            </tr>
+          </thead>
+          <tbody>
+            {reconciliation.length === 0 ? (
+              <tr><td colSpan={4} className="text-gray-600 p-4">No orders.</td></tr>
+            ) : (
+              reconciliation.map(({ order, due, paid, status }) => {
+                const badge = status === 'reconciled'
+                  ? 'bg-green-50 text-green-800 border border-green-100'
+                  : status === 'underpaid'
+                    ? 'bg-red-50 text-red-800 border border-red-100'
+                    : 'bg-gray-100 text-gray-600 border border-gray-200'
+                return (
+                  <tr key={order.id} className="border-b border-gray-100">
+                    <td className="p-3 font-mono text-xs">{order.orderNumber}</td>
+                    <td className="p-3 text-right text-xs">{formatMoney(due)}</td>
+                    <td className="p-3 text-right text-xs">{formatMoney(paid)}</td>
+                    <td className={`p-3 text-xs font-semibold ${badge}`}>{status}</td>
+                  </tr>
+                )
+              })
+            )}
+          </tbody>
+        </table>
+        <p className="text-xs text-gray-500 p-4 border-t border-gray-100">
+          Amount due is the outstanding balance when one exists, otherwise the full order amount.{' '}
+          <span className="font-semibold text-green-700">reconciled</span> = paid covers the due,{' '}
+          <span className="font-semibold text-red-700">underpaid</span> = partial,{' '}
+          <span className="font-semibold text-gray-700">pending</span> = no payment yet.
+        </p>
       </div>
     </div>
   )

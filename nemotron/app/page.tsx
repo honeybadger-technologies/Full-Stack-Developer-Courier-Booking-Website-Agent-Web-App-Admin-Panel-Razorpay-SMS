@@ -1,15 +1,28 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { formatMoney } from '@/lib/currency'
-
-const COUNTRIES = ['India', 'USA', 'UK', 'Australia', 'Germany', 'Canada', 'UAE', 'Singapore']
 
 export default function HomePage() {
   const [country, setCountry] = useState('India')
+  const [countries, setCountries] = useState<string[]>([])
   const [weight, setWeight] = useState('0.5')
   const [result, setResult] = useState<{ indiaPostRate: number; margin: number; total: number; currency: string } | null>(null)
   const [fetching, setFetching] = useState(false)
+
+  useEffect(() => {
+    let mounted = true
+    fetch('/api/countries')
+      .then((r) => r.json())
+      .then((data) => {
+        if (!mounted) return
+        const loaded: string[] = Array.isArray(data?.countries) ? data.countries : []
+        setCountries(loaded.length > 0 ? loaded : ['India'])
+        if (loaded.length > 0 && !loaded.includes(country)) setCountry(loaded[0])
+      })
+      .catch(() => { if (mounted) setCountries(['India']) })
+    return () => { mounted = false }
+  }, [])
 
   const calculate = async () => {
     setFetching(true)
@@ -20,6 +33,7 @@ export default function HomePage() {
         body: JSON.stringify({ destinationCountry: country, weightKg: Number(weight) }),
       })
       const data = await res.json()
+      if (!res.ok) { setResult(null); return }
       setResult(data)
     } catch {
       setResult(null)
@@ -27,6 +41,10 @@ export default function HomePage() {
       setFetching(false)
     }
   }
+
+  useEffect(() => {
+    calculate()
+  }, [country, weight])
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-8">
@@ -42,7 +60,7 @@ export default function HomePage() {
               value={country}
               onChange={(e) => setCountry(e.target.value)}
             >
-              {COUNTRIES.map((c) => (
+              {countries.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>

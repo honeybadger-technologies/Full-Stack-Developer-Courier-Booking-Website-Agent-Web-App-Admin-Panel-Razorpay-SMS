@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { formatMoney } from '@/lib/currency'
 import { type Order } from '@/lib/store'
@@ -13,13 +13,20 @@ import {
 const ORDER_RE = /CB-\d{4}/
 const QR_READER_ID = 'agent-qr-reader'
 
+// The scanner effect never re-subscribes on re-renders: the decode callback is
+// read through a ref, so the effect deps are empty. This keeps the camera open
+// across keystrokes instead of tearing it down and restarting it on every
+// render (which used to throw from scanner.clear() / scanner.stop()).
 function QrScanner({ onDecoded }: { onDecoded: (text: string) => void }) {
   const readerRef = useRef<HTMLDivElement>(null)
+  const cbRef = useRef(onDecoded)
+  cbRef.current = onDecoded
   const [error, setError] = useState('')
 
   useEffect(() => {
     let mounted = true
     let scanner: Html5Qrcode | null = null
+    let started = false
     const start = async () => {
       try {
         scanner = new Html5Qrcode(QR_READER_ID)
@@ -31,10 +38,11 @@ function QrScanner({ onDecoded }: { onDecoded: (text: string) => void }) {
           camera.id,
           { fps: 10, qrbox: { width: 250, height: 250 } } as Html5QrcodeCameraScanConfig,
           (decodedText: string) => {
-            if (mounted) onDecoded(decodedText)
+            if (mounted) cbRef.current(decodedText)
           },
           () => { /* per-frame scan errors are expected */ }
         )
+        started = true
       } catch (err: unknown) {
         if (mounted) {
           setError(err instanceof Error ? err.message : 'Camera unavailable — use manual search instead')
@@ -46,12 +54,16 @@ function QrScanner({ onDecoded }: { onDecoded: (text: string) => void }) {
     return () => {
       mounted = false
       const s = scanner
-      if (s) {
-        s.clear()
+      if (s && started) {
+        try {
+          s.clear()
+        } catch {
+          // clear() throws while scanning is ongoing; stop() below tears it down.
+        }
         s.stop().catch(() => {})
       }
     }
-  }, [onDecoded])
+  }, [])
 
   if (error) {
     return (
@@ -78,6 +90,7 @@ export default function AgentPickupPage({ params }: { params: Promise<{ id: stri
   const [searchQuery, setSearchQuery] = useState('')
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   const [scanError, setScanError] = useState('')
+  const [scanning, setScanning] = useState(false)
 
   useEffect(() => {
     let mounted = true
@@ -138,12 +151,12 @@ export default function AgentPickupPage({ params }: { params: Promise<{ id: stri
     }
   }
 
-  const scan = (text: string) => {
+  const scan = useCallback((text: string) => {
     setScanError('')
     const found = text.match(ORDER_RE)
     if (!found) { setScanError('Scanned code is not an order number'); return }
     openOrder(found[0])
-  }
+  }, [openOrder])
 
   const update = async (status: 'picked_up' | 'handed_to_office') => {
     if (!order || !pickupId) return
@@ -208,7 +221,23 @@ export default function AgentPickupPage({ params }: { params: Promise<{ id: stri
       <div className="card space-y-4 mb-4">
         <h3 className="font-semibold">Scan sticker / identify parcel</h3>
         <div className="space-y-3">
-          <QrScanner onDecoded={scan} />
+          <div className="flex gap-2">
+            <button
+              className="btn btn-outline"
+              onClick={() => setScanning((s) => !s)}
+              disabled={scanning}
+            >
+              {scanning ? 'Scanning…' : 'Scan sticker'}
+            </button>
+            <button
+              className="btn btn-outline"
+              onClick={() => setScanning(false)}
+              disabled={!scanning}
+            >
+              Close scanner
+            </button>
+          </div>
+          {scanning && <QrScanner onDecoded={scan} />}
           <div>
             <label className="label" htmlFor="pickup-search">Or search by order ID / name / phone</label>
             <div className="flex gap-2">

@@ -35,7 +35,7 @@ function text(x: number, y: number, font: string, size: number, str: string): st
   return `1 0 0 1 ${x} ${Y} Tm /${font} ${size} Tf (${esc(toWinAnsi(str))}) Tj${EOL}`
 }
 
-import { type Order } from '@/lib/store'
+import { type Order, getSetting } from '@/lib/store'
 
 type InvoiceOrder = Pick<
   Order,
@@ -132,12 +132,12 @@ export function invoicePDF(order: InvoiceOrder, gst: string, office: string): Bu
   put(400, 'F1', 9, `Invoice No: ${order.orderNumber}`); y += 12
   put(400, 'F1', 9, `Date: ${new Date(order.createdAt).toLocaleDateString()}`); y += 24
 
-  put(50, 'F2', 10, 'Bill to')
+  put(50, 'F2', 10, 'Bill to'); y += 14
   put(50, 'F1', 9, order.receiverName); y += 14
   put(50, 'F1', 9, order.receiverAddress); y += 14
   put(50, 'F1', 9, order.receiverPhone); y += 22
 
-  put(400, 'F2', 10, 'Place of supply')
+  put(400, 'F2', 10, 'Place of supply'); y += 14
   put(400, 'F1', 9, order.destinationCountry); y += 26
 
   put(50, 'F2', 9, 'Description')
@@ -153,8 +153,23 @@ export function invoicePDF(order: InvoiceOrder, gst: string, office: string): Bu
   }
   y += 8
 
-  put(380, 'F2', 9, 'Grand total'); y += 14
-  put(380, 'F2', 12, money(order.amount))
+  const gstRate = Number(getSetting('gst_rate') || 18)
+  const sac = getSetting('sac_code') || '996811'
+  const taxable = order.amount
+  const tax = taxable * gstRate / 100
+  // Supply inside Delhi (destination India) is intra-state: CGST + SGST.
+  // Supply outside Delhi is inter-state: IGST.
+  const insideDelhi = order.destinationCountry === 'India'
+
+  put(380, 'F2', 9, 'Taxable value'); put(380, 'F1', 9, money(taxable)); y += 14
+  put(50, 'F2', 9, `SAC: ${sac}`); put(380, 'F2', 9, `GST rate: ${gstRate}%`); y += 14
+  if (insideDelhi) {
+    put(50, 'F2', 9, `CGST @ ${gstRate / 2}%`); put(380, 'F2', 9, money(tax / 2)); y += 14
+    put(50, 'F2', 9, `SGST @ ${gstRate / 2}%`); put(380, 'F2', 9, money(tax / 2)); y += 14
+  } else {
+    put(50, 'F2', 9, `IGST @ ${gstRate}%`); put(380, 'F2', 9, money(tax)); y += 14
+  }
+  put(380, 'F2', 9, 'Grand total'); put(380, 'F2', 12, money(taxable + tax))
 
   return buildPDF([{ ops }])
 }
@@ -164,9 +179,9 @@ export function customsPDF(order: InvoiceOrder): Buffer {
   let y = 50
   const put = (x: number, font: string, size: number, str: string) => ops.push(text(x, y, font, size, str))
 
-  put(50, 'F2', 16, 'CN 22 / CN 23')
-  put(50, 'F1', 9, 'Customs declaration — international parcel')
-  put(400, 'F2', 12, `Order ${order.orderNumber}`); y += 44
+  put(50, 'F2', 16, 'CN 22 / CN 23'); y += 22
+  put(50, 'F1', 9, 'Customs declaration — international parcel'); y += 16
+  put(400, 'F2', 12, `Order ${order.orderNumber}`); y += 30
 
   const row = (label: string, value: string, x: number) => {
     put(x, 'F2', 9, label)

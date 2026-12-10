@@ -1,4 +1,4 @@
-import { findRate } from './store'
+import { findRate, listRates } from './store'
 
 export interface PriceBreakdown {
   destinationCountry: string
@@ -24,5 +24,11 @@ export function calculatePrice(destinationCountry: string, weightKg: number): Pr
     total: rate.indiaPostRate + rate.margin,
     currency: rate.currency,
   }
+}
+
+// Every country that has at least one rate tier. The single source of truth for
+// all country dropdowns (home calculator and booking form).
+export function listCountries(): string[] {
+  return [...new Set(listRates().map((r) => r.destinationCountry))].sort()
 }
 

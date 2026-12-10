@@ -8,40 +8,49 @@ export async function POST(req: Request) {
   const user = await requireRole(['customer'])
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   try {
-    const { orderId, razorpayPaymentId, razorpayOrderId, razorpaySignature } = await req.json()
-    const order = getOrder(orderId)
-    if (!order || order.customerId !== user.id) {
-      return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    const { orderId, orderIds, razorpayPaymentId, razorpayOrderId, razorpaySignature } = await req.json()
+    const ids: string[] = orderIds && orderIds.length ? orderIds : orderId ? [orderId] : []
+    if (ids.length === 0) {
+      return NextResponse.json({ error: 'Order id required' }, { status: 400 })
     }
     const adapter = getRazorpayAdapter()
     const ok = await adapter.verifyPayment({
-      razorpayOrderId, razorpayPaymentId, razorpaySignature: razorpaySignature || '',
+      razorpayOrderId: razorpayOrderId || '',
+      razorpayPaymentId: razorpayPaymentId || '',
+      razorpaySignature: razorpaySignature || '',
     })
     if (!ok) return NextResponse.json({ error: 'Payment verification failed' }, { status: 400 })
 
-    const payingBalance = order.balanceDue !== undefined && order.balanceDue > 0
-    const amount = payingBalance ? order.balanceDue! : order.amount
+    const results: { orderId: string; orderNumber: string; amount: number }[] = []
+    for (const id of ids) {
+      const order = getOrder(id)
+      if (!order || order.customerId !== user.id) {
+        return NextResponse.json({ error: `Order not found: ${id}` }, { status: 404 })
+      }
+      const payingBalance = (order.balanceDue ?? 0) > 0
+      const amount = payingBalance ? order.balanceDue! : order.amount
 
-    const updated = updateOrder(orderId, {
-      paymentStatus: 'paid',
-      razorpayPaymentId,
-      razorpayOrderId,
-      ...(payingBalance
-        ? { balanceDue: undefined, creditDue: undefined }
-        : {}),
-    })
-    if (updated) {
-      createPayment({ orderId, amount, method: 'razorpay', status: 'paid', reference: razorpayPaymentId })
-      const customer = getUser(order.customerId)
-      if (customer) {
-        if (payingBalance) {
-          await notifyCustomer(order, customer, SMS_EVENTS.balancePaid, `Balance of ₹${amount} paid. Your parcel ${order.orderNumber} is fully paid.`).catch(() => {})
-        } else if (order.paymentStatus !== 'paid') {
-          await notifyCustomer(order, customer, SMS_EVENTS.booked).catch(() => {})
+      const updated = updateOrder(id, {
+        paymentStatus: 'paid',
+        razorpayPaymentId,
+        razorpayOrderId,
+        ...(payingBalance ? { balanceDue: undefined, creditDue: undefined } : {}),
+      })
+      if (updated) {
+        createPayment({ orderId: id, amount, method: 'razorpay', status: 'paid', reference: razorpayPaymentId })
+        const customer = getUser(order.customerId)
+        if (customer) {
+          if (payingBalance) {
+            await notifyCustomer(order, customer, SMS_EVENTS.balancePaid, `Balance of ₹${amount} paid. Your parcel ${order.orderNumber} is fully paid.`).catch(() => {})
+          } else if (order.paymentStatus !== 'paid') {
+            await notifyCustomer(order, customer, SMS_EVENTS.booked).catch(() => {})
+          }
         }
       }
+      results.push({ orderId: id, orderNumber: order.orderNumber, amount })
     }
-    return NextResponse.json({ ok: true, order: updated })
+
+    return NextResponse.json({ ok: true, orders: results })
   } catch {
     return NextResponse.json({ error: 'Payment confirmation failed' }, { status: 400 })
   }

@@ -12,6 +12,10 @@ export default function AccountPage() {
   const [orders, setOrders] = useState<Order[]>([])
   const [, setOrdersLoading] = useState(false)
 
+  const unpaidOrders = orders.filter((o) => o.paymentStatus !== 'paid' || (o.balanceDue ?? 0) > 0)
+  const unpaidOrderNumbers = unpaidOrders.map((o) => o.orderNumber)
+  const unpaidTotal = unpaidOrders.reduce((s, o) => s + ((o.balanceDue ?? 0) > 0 ? o.balanceDue! : o.amount), 0)
+
   useEffect(() => {
     if (loading || !user) return
     let mounted = true
@@ -65,31 +69,54 @@ export default function AccountPage() {
         {orders.length === 0 ? (
           <p className="text-gray-600">No bookings yet.</p>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Order</th><th>Destination</th><th>Weight</th><th>Amount</th><th>Payment</th><th>Status</th><th>Track</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.map((o) => (
-                <tr key={o.id}>
-                  <td className="font-mono">{o.orderNumber}</td>
-                  <td>{o.destinationCountry}</td>
-                  <td>{o.weightKg} kg</td>
-                  <td>{formatMoney(o.amount)}</td>
-                  <td>{o.paymentStatus}</td>
-                  <td>{o.status.replace(/_/g, ' ')}</td>
-                  <td>
-                    <a href={`/track/${o.orderNumber}`} className="text-brand-600 text-sm underline">Track</a>{' '}
-                    {o.paymentStatus === 'paid' && (
-                      <a href={`/api/print/invoice/${o.orderNumber}`} className="text-brand-600 text-sm underline">Invoice</a>
-                    )}
-                  </td>
+          <>
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-sm font-semibold text-gray-600">Unpaid orders</h4>
+              {unpaidOrderNumbers.length > 0 && (
+                <a href={`/pay?orders=${unpaidOrderNumbers.join(',')}`} className="btn btn-primary text-sm">
+                  Pay all unpaid ({formatMoney(unpaidTotal)})
+                </a>
+              )}
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Order</th><th>Destination</th><th>Weight</th><th>Amount</th><th>Payment</th><th>Status</th><th>Track</th><th>Pay</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {orders.map((o) => {
+                  const due = (o.balanceDue ?? 0) > 0 ? o.balanceDue! : o.amount
+                  const unpaid = o.paymentStatus !== 'paid' || (o.balanceDue ?? 0) > 0
+                  return (
+                    <tr key={o.id}>
+                      <td className="font-mono">{o.orderNumber}</td>
+                      <td>{o.destinationCountry}</td>
+                      <td>{o.weightKg} kg</td>
+                      <td>{formatMoney(o.amount)}</td>
+                      <td>{o.paymentStatus}</td>
+                      <td>{o.status.replace(/_/g, ' ')}</td>
+                      <td>
+                        <a href={`/track/${o.orderNumber}`} className="text-brand-600 text-sm underline">Track</a>{' '}
+                        {o.paymentStatus === 'paid' && (
+                          <a href={`/api/print/invoice/${o.orderNumber}`} className="text-brand-600 text-sm underline">Invoice</a>
+                        )}
+                      </td>
+                      <td>
+                        {unpaid ? (
+                          <a href={`/pay/${o.orderNumber}`} className="text-brand-600 text-sm underline">
+                            Pay {formatMoney(due)}
+                          </a>
+                        ) : (
+                          <span className="text-green-700 text-sm">Paid</span>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </>
         )}
       </div>
     </div>

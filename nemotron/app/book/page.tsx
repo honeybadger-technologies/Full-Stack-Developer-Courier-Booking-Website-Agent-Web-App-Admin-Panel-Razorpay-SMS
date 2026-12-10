@@ -12,12 +12,27 @@ export default function BookPage() {
   const [receiverPhone, setReceiverPhone] = useState('')
   const [receiverAddress, setReceiverAddress] = useState('')
   const [country, setCountry] = useState('India')
+  const [countries, setCountries] = useState<string[]>([])
   const [weight, setWeight] = useState('1')
   const [description, setDescription] = useState('Documents')
   const [submitting, setSubmitting] = useState(false)
   const [price, setPrice] = useState<{ indiaPostRate: number; margin: number; total: number; currency: string } | null>(null)
   const [priceError, setPriceError] = useState('')
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
+
+  useEffect(() => {
+    let mounted = true
+    fetch('/api/countries')
+      .then((r) => r.json())
+      .then((data) => {
+        if (!mounted) return
+        const loaded: string[] = Array.isArray(data?.countries) ? data.countries : []
+        setCountries(loaded.length > 0 ? loaded : ['India'])
+        if (loaded.length > 0 && !loaded.includes(country)) setCountry(loaded[0])
+      })
+      .catch(() => { if (mounted) setCountries(['India']) })
+    return () => { mounted = false }
+  }, [])
 
   const calculatePrice = async () => {
     const w = Number(weight)
@@ -108,7 +123,7 @@ export default function BookPage() {
             <div>
               <label className="label" htmlFor="book-country">Destination country</label>
               <select className="input" id="book-country" value={country} onChange={(e) => setCountry(e.target.value)}>
-                {['India', 'USA', 'UK', 'Australia', 'Germany', 'Canada'].map((c) => (
+                {countries.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
