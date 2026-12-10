@@ -134,7 +134,13 @@ export default function AgentPickupPage({ params }: { params: Promise<{ id: stri
     setScanError('')
     try {
       const pickupsRes = await fetch('/api/pickups')
-      const pickups = Array.isArray(await pickupsRes.json()) ? await pickupsRes.json() : []
+      // Read the body once: a Response body cannot be read twice.
+      const body = await pickupsRes.json()
+      if (!pickupsRes.ok) {
+        setScanError((body as { error?: string })?.error || 'Lookup failed')
+        return
+      }
+      const pickups = Array.isArray(body) ? body : []
       const match = pickups.find((p: { order?: { orderNumber?: string; receiverName?: string; receiverPhone?: string } }) =>
         p.order?.orderNumber?.toLowerCase() === query.toLowerCase().trim() ||
         p.order?.receiverName?.toLowerCase().includes(query.toLowerCase()) ||
