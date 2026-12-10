@@ -25,7 +25,7 @@ PORT=3100 npm run dev      # http://localhost:3100, hot-reloading
 Port 3100 is used because port 3000 is taken in this environment. The `PORT` env var is honored by `next start` / `next dev`.
 
 Other scripts:
-- `npm run test` — vitest unit + component tests (46 tests)
+- `npm run test` — vitest unit + component tests (53 tests)
 - `npm run lint` — next lint
 - `npx tsc --noEmit` — TypeScript type check
 - `npm run seed` — (re)seed demo data; data is also auto-seeded on first server start
@@ -77,7 +77,7 @@ The "Joined" date shown for these demo users is stable across server restarts �
 | Admin can print stickers/customs PDFs, add tracking numbers; statuses update; SMS/email sent | ✅ Implemented (print pages; tracking + status; notification log) |
 | Razorpay payments live and reconciled in admin | ✅ Mock mode with live adapter behind the same interface; `/admin/payments` shows every payment and per-order reconciliation; admin can record cash/bank payments |
 | Rate table covers every country the UI offers | ✅ All dropdowns built from the rate table; tiers seeded to 5 kg for India, USA, UK, Australia, Germany, Canada, UAE, Singapore |
-| GST invoice with tax lines; no overlapping text | ✅ Taxable value, GST rate, SAC, CGST+SGST (India) or IGST (elsewhere); customs PDF overlap also fixed |
+| GST invoice with tax lines; no overlapping text | ✅ Quoted prices include GST: invoice total equals the amount charged (incl. reweigh balance), taxable value = total / (1 + rate), CGST+SGST or IGST split from that, rounded to the paisa so lines add up; no overlapping text on invoice or customs |
 | Deployed to production, source + handover doc | ⚠️ Source + this doc complete; deploy not attempted (no production accounts) |
 
 ## Files of note
