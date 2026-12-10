@@ -21,7 +21,7 @@ In total about 9 hours of model time over 1,256 turns; the test count went 0, 10
 
 ## Result
 
-Run it from `nemotron/`: `npm install`, `npm run build`, `PORT=3100 npm run start` (port 3000 was taken on the test machine). Demo sign-ins, all with password `password`: `customer@example.com`, `agent@example.com`, `admin@example.com`. `HANDOVER.md` lists every environment variable and what is mocked.
+Check out the `nemotron-guided` branch and run it from `nemotron/`: `npm install`, `npm run build`, `PORT=3100 npm run start` (port 3000 was taken on the test machine). Demo sign-ins, all with password `password`: `customer@example.com`, `agent@example.com`, `admin@example.com`. `HANDOVER.md` lists every environment variable and what is mocked.
 
 On the final commit typecheck, lint and build pass, and 53 tests pass. Seen working in the browser:
 
