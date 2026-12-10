@@ -33,11 +33,6 @@ function gfMul(a: number, b: number): number {
   return EXP[(LOG[a] + LOG[b]) % 255]
 }
 
-function gfInv(a: number): number {
-  if (a === 0) throw new Error('cannot invert zero')
-  return EXP[(255 - LOG[a]) % 255]
-}
-
 function gfPow(a: number, n: number): number {
   if (n === 0) return 1
   if (a === 0) return 0
@@ -147,7 +142,7 @@ function computeEC(dataBytes: number[], ecBytes: number): number[] {
 function buildMatrix(data: string): number[][] {
   const dataBits = encodeAlphanumeric(data)
   const version = selectVersion(dataBits.length)
-  const { dataBytes, ecBytes, blocks } = VERSION_TABLE[version]
+  const { dataBytes, ecBytes } = VERSION_TABLE[version]
   const capacityBits = dataBytes * 8
   const padded = appendBits(dataBits, capacityBits)
   const bytes = bitsToBytes(padded)
@@ -189,15 +184,7 @@ function buildMatrix(data: string): number[][] {
   finder(0, size - 7)
   finder(size - 7, 0)
 
-  // Separators
-  for (const [r, c] of [[0, 7], [0, size - 8], [size - 8, 0]]) {
-    for (let i = 0; i <= 7; i++) {
-      const rr = r + (r === 0 ? i : (r === size - 8 ? i : 0))
-      const cc = c + (c === 0 ? i : (c === size - 8 ? i : 0))
-    }
-  }
-  // separator cells are one module around finders (already reserved by finder edges);
-  // mark the separator row/col
+  // Separators (already reserved by finder edges); nothing to place here.
   for (let i = 0; i < 8; i++) {
     reserve(7, i); reserve(i, 7)
     reserve(7, size - 1 - i); reserve(size - 1 - i, 7)

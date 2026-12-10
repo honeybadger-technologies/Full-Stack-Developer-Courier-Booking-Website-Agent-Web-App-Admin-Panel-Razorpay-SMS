@@ -11,6 +11,7 @@ import {
   findRate,
   createPayment,
   listPayments,
+  listNotifications,
   recordNotification,
 } from '@/lib/store'
 
@@ -105,7 +106,7 @@ describe('store', () => {
     expect(pays[0].amount).toBe(100)
 
     recordNotification({ channel: 'sms', to: '+91 99999 99999', event: 'parcel_booked', message: 'Booked', status: 'sent' })
-    const notifs = recordNotification && true
-    expect(notifs).toBe(true)
+    const notifs = listNotifications()
+    expect(notifs.length).toBeGreaterThanOrEqual(1)
   })
 })

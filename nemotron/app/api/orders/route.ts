@@ -1,8 +1,8 @@
 import { NextResponse, NextRequest } from 'next/server'
-import { listOrders, createOrder, getOrder, updateOrder } from '@/lib/store'
+import { listOrders, createOrder, updateOrder } from '@/lib/store'
 import { orderSchema } from '@/lib/validators'
 import { requireRole } from '@/lib/auth'
-import { Role } from '@/lib/store'
+import { type Role, type OrderStatus } from '@/lib/store'
 
 async function guard(allowed: Role[]) {
   const user = await requireRole(allowed)
@@ -16,11 +16,11 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const customerId = searchParams.get('customerId') || undefined
   const agentId = searchParams.get('agentId') || undefined
-  const status = searchParams.get('status') as any
-  const filters: { customerId?: string; agentId?: string; status?: any } = {}
+  const status = searchParams.get('status') || undefined
+  const filters: { customerId?: string; agentId?: string; status?: OrderStatus } = {}
   if (customerId) filters.customerId = customerId
   if (agentId) filters.agentId = agentId
-  if (status) filters.status = status
+  if (status) filters.status = status as OrderStatus
   // Customers only see their own orders unless they are admin/agent
   if (user.role === 'customer') filters.customerId = user.id
   return NextResponse.json(listOrders(filters))
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
       currency: 'INR',
       margin: 0,
       indiaPostRate: 0,
-      pickupScheduledAt: input.pickupScheduledAt,
+      pickupScheduledAt: undefined,
     })
     return NextResponse.json(order, { status: 201 })
   } catch {

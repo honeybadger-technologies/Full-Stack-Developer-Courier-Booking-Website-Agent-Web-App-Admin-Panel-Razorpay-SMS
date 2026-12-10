@@ -1,13 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { useSession } from '@/components/useSession'
 import { formatMoney } from '@/lib/currency'
+import { type Order } from '@/lib/store'
 
 export default function TrackPage() {
-  const { user } = useSession()
   const [orderId, setOrderId] = useState('')
-  const [order, setOrder] = useState<any>(null)
+  const [order, setOrder] = useState<Order | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -20,15 +19,11 @@ export default function TrackPage() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Not found')
       setOrder(data)
-    } catch (err: any) {
-      setError(err.message || 'Order not found')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Order not found')
     } finally {
       setLoading(false)
     }
-  }
-
-  const STATUS_ORDER: Record<string, number> = {
-    booked: 1, picked_up: 2, handed_to_office: 3, shipped: 4, delivered: 5, cancelled: 0,
   }
 
   return (
@@ -37,8 +32,8 @@ export default function TrackPage() {
         <h2 className="text-xl font-bold text-gray-900 mb-4">Track your parcel</h2>
         <div className="space-y-4">
           <div>
-            <label className="label">Order ID (e.g. CB-1001)</label>
-            <input className="input" value={orderId} onChange={(e) => setOrderId(e.target.value)} />
+            <label className="label" htmlFor="track-order-id">Order ID (e.g. CB-1001)</label>
+            <input className="input" id="track-order-id" value={orderId} onChange={(e) => setOrderId(e.target.value)} />
           </div>
           <button className="btn btn-primary w-full" onClick={track} disabled={loading}>
             {loading ? 'Looking up...' : 'Track'}
@@ -53,7 +48,7 @@ export default function TrackPage() {
           <p className="text-sm text-gray-600">{order.destinationCountry} • {order.weightKg} kg • {order.amount && formatMoney(order.amount)}</p>
           <div className="mt-4">
             <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${statusColor(order.status)}`}>
-              {order.status.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())}
+              {order.status.replace(/_/g, ' ').replace(/\b\w/g, (match: string) => match.toUpperCase())}
             </span>
           </div>
           {order.trackingNumber && (

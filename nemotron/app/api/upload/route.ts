@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
-import { Role } from '@/lib/store'
 
 // Parse a CSV of parcels for multi-parcel booking. Expected columns:
 // description, weightKg, amount

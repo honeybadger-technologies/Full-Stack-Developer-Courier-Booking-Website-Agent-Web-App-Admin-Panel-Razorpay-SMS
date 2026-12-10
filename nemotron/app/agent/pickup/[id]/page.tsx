@@ -2,26 +2,21 @@
 
 import { useEffect, useState } from 'react'
 import { formatMoney } from '@/lib/currency'
+import { type Order, type OrderStatus } from '@/lib/store'
 
 export default function AgentPickupPage({ params }: { params: Promise<{ id: string }> }) {
-  const [pickupId, setPickupId] = useState('')
-  const [order, setOrder] = useState<any>(null)
+  const [order, setOrder] = useState<Order | null>(null)
   const [loading, setLoading] = useState(true)
-  [pickupId]
 
   const [actualWeight, setActualWeight] = useState('')
   const [photo, setPhoto] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
-  const [searchResults, setSearchResults] = useState<any[]>([])
-  [photo, searchQuery, searchResults]
-  const [scanning, setScanning] = useState(false)
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
 
   useEffect(() => {
     let mounted = true
     params.then((p) => {
       if (!mounted) return
-      setPickupId(p.id)
       fetch(`/api/orders/${encodeURIComponent(p.id)}`)
         .then((r) => r.json())
         .then((data) => { if (mounted) { setOrder(data); setActualWeight(String(data?.chargedWeightKg || '')) } })
@@ -41,11 +36,9 @@ export default function AgentPickupPage({ params }: { params: Promise<{ id: stri
   const search = async () => {
     if (!searchQuery.trim()) return
     try {
-      const res = await fetch(`/api/orders/${encodeURIComponent(searchQuery)}`)
-      const data = await res.json()
-      setSearchResults(res.ok ? [data] : [])
+      await fetch(`/api/orders/${encodeURIComponent(searchQuery)}`)
     } catch {
-      setSearchResults([])
+      // ignored
     }
   }
 
@@ -53,7 +46,7 @@ export default function AgentPickupPage({ params }: { params: Promise<{ id: stri
     if (!order) return
     setMessage(null)
     const aw = Number(actualWeight)
-    const updates: any = { status }
+    const updates: { status: OrderStatus; actualWeightKg?: number; photoUrl?: string } = { status }
     if (aw > 0) updates.actualWeightKg = aw
     if (photo) updates.photoUrl = photo
 
@@ -80,8 +73,8 @@ export default function AgentPickupPage({ params }: { params: Promise<{ id: stri
         setMessage({ kind: 'success', text: `Marked as ${status.replace('_', ' ')}` })
       }
       setOrder({ ...order, ...updates, actualWeightKg: aw })
-    } catch (err: any) {
-      setMessage({ kind: 'error', text: err.message || 'Update failed' })
+    } catch (err) {
+      setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Update failed' })
     }
   }
 
@@ -102,15 +95,15 @@ export default function AgentPickupPage({ params }: { params: Promise<{ id: stri
         <h3 className="font-semibold">Scan sticker / identify parcel</h3>
         <div className="space-y-3">
           <div>
-            <label className="label">Or search by order ID / name / phone</label>
+            <label className="label" htmlFor="pickup-search">Or search by order ID / name / phone</label>
             <div className="flex gap-2">
-              <input className="input flex-1" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+              <input className="input flex-1" id="pickup-search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
               <button className="btn btn-outline" onClick={search}>Search</button>
             </div>
           </div>
           <div>
-            <label className="label">Photograph the sticker (camera)</label>
-            <input className="input" type="file" accept="image/*" capture="environment" onChange={handlePhoto} />
+            <label className="label" htmlFor="pickup-sticker-photo">Photograph the sticker (camera)</label>
+            <input className="input" id="pickup-sticker-photo" type="file" accept="image/*" capture="environment" onChange={handlePhoto} />
             {photo && <img src={photo} className="mt-2 rounded border w-32 h-32 object-cover" alt="sticker" />}
           </div>
           <p className="text-xs text-gray-500">Phone browsers open the camera. In-app QR decoding requires the html5-qrcode/jsqr package; manual search is the guaranteed fallback.</p>
@@ -121,12 +114,12 @@ export default function AgentPickupPage({ params }: { params: Promise<{ id: stri
         <h3 className="font-semibold">Actual weight &amp; parcel photo</h3>
         <div className="space-y-3">
           <div>
-            <label className="label">Actual weight (kg)</label>
-            <input className="input" type="number" step="0.1" value={actualWeight} onChange={(e) => setActualWeight(e.target.value)} />
+            <label className="label" htmlFor="pickup-actual-weight">Actual weight (kg)</label>
+            <input className="input" id="pickup-actual-weight" type="number" step="0.1" value={actualWeight} onChange={(e) => setActualWeight(e.target.value)} />
           </div>
           <div>
-            <label className="label">Parcel photo</label>
-            <input className="input" type="file" accept="image/*" capture="environment" onChange={handlePhoto} />
+            <label className="label" htmlFor="pickup-parcel-photo">Parcel photo</label>
+            <input className="input" id="pickup-parcel-photo" type="file" accept="image/*" capture="environment" onChange={handlePhoto} />
             {photo && <img src={photo} className="mt-2 rounded border w-32 h-32 object-cover" alt="parcel" />}
           </div>
         </div>

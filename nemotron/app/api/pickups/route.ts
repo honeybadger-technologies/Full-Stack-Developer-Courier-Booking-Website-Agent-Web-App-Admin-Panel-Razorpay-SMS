@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
-import { listPickups, createPickup, updatePickup, getOrder, listOrders } from '@/lib/store'
+import { listPickups, createPickup, updatePickup, getOrder } from '@/lib/store'
 import { currentUser } from '@/lib/auth'
-import { Role } from '@/lib/store'
 
 export async function GET(req: Request) {
   const user = await currentUser()

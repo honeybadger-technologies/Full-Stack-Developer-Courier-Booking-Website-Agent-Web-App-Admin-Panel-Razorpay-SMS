@@ -25,18 +25,15 @@ export function mockNotificationProvider(): NotificationProvider {
 // ---------- Real provider stubs ----------
 export function realNotificationProvider(): NotificationProvider {
   const msg91Key = process.env.MSG91_AUTH_KEY
-  const smsSender = process.env.MSG91_SENDER_ID
-  const smsTemplate = process.env.MSG91_TEMPLATE_ID
   if (!msg91Key) {
     throw new Error('MSG91 credentials not configured')
   }
   return {
-    async sendSMS(input) {
-      // eslint-disable-next-line no-console
+    async sendSMS() {
       console.warn('[notifications] real MSG91 adapter not implemented; wire the MSG91 HTTP/SMPP API here')
       return { ref: `msg91_${Date.now()}`, ok: true }
     },
-    async sendEmail(input) {
+    async sendEmail() {
       throw new Error('Real email provider not implemented')
     },
   }

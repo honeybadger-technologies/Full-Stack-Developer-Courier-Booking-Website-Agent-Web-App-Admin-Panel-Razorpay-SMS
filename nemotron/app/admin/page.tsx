@@ -1,10 +1,21 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { type Order, type Notification } from '@/lib/store'
+
+type Stats = {
+  total: number
+  booked: number
+  pickedUp: number
+  shipped: number
+  delivered: number
+  revenue: number
+  notifications: number
+}
 
 export default function AdminDashboardPage() {
-  const [stats, setStats] = useState<any>(null)
-  const [recent, setRecent] = useState<any[]>([])
+  const [stats, setStats] = useState<Stats | null>(null)
+  const [recent, setRecent] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -13,17 +24,17 @@ export default function AdminDashboardPage() {
       fetch('/api/orders').then((r) => r.json()),
       fetch('/api/notifications').then((r) => r.json()),
     ])
-      .then(([orders, notifications]) => {
+      .then(([orders, notifications]: [Order[], Notification[]]) => {
         if (!mounted) return
         const list = Array.isArray(orders) ? orders : []
         setRecent(list.slice(0, 10))
         setStats({
           total: list.length,
-          booked: list.filter((o: any) => o.status === 'booked').length,
-          pickedUp: list.filter((o: any) => o.status === 'picked_up').length,
-          shipped: list.filter((o: any) => o.status === 'shipped').length,
-          delivered: list.filter((o: any) => o.status === 'delivered').length,
-          revenue: list.reduce((s: number, o: any) => s + (o.amount || 0), 0),
+          booked: list.filter((o) => o.status === 'booked').length,
+          pickedUp: list.filter((o) => o.status === 'picked_up').length,
+          shipped: list.filter((o) => o.status === 'shipped').length,
+          delivered: list.filter((o) => o.status === 'delivered').length,
+          revenue: list.reduce((s, o) => s + (o.amount || 0), 0),
           notifications: Array.isArray(notifications) ? notifications.length : 0,
         })
         setLoading(false)
@@ -38,7 +49,15 @@ export default function AdminDashboardPage() {
     <div className="max-w-4xl mx-auto px-4 py-8">
       <h2 className="text-xl font-bold text-gray-900 mb-6">Admin dashboard</h2>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        {[['Total orders', stats?.total || 0], ['Booked', stats?.booked || 0], ['Picked up', stats?.pickedUp || 0], ['Shipped', stats?.shipped || 0], ['Delivered', stats?.delivered || 0], ['Revenue', `₹${stats?.revenue || 0}`], ['Notifications sent', stats?.notifications || 0]] as [string, number | string][]}.map(([label, value], i) => (
+        {[
+          ['Total orders', stats?.total || 0],
+          ['Booked', stats?.booked || 0],
+          ['Picked up', stats?.pickedUp || 0],
+          ['Shipped', stats?.shipped || 0],
+          ['Delivered', stats?.delivered || 0],
+          ['Revenue', `₹${stats?.revenue || 0}`],
+          ['Notifications sent', stats?.notifications || 0],
+        ].map(([label, value], i) => (
           <div key={i} className="card p-4">
             <p className="text-sm text-gray-500">{label}</p>
             <p className="text-2xl font-bold">{value}</p>

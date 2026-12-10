@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { formatMoney } from '@/lib/currency'
+import { type Order } from '@/lib/store'
 
 export default function AdminOrderDetailPage({ params }: { params: Promise<{ orderNumber: string }> }) {
-  const [order, setOrder] = useState<any>(null)
+  const [order, setOrder] = useState<Order | null>(null)
   const [loading, setLoading] = useState(true)
   const [trackingNumber, setTrackingNumber] = useState('')
   const [trackingCarrier, setTrackingCarrier] = useState('India Post')
@@ -58,8 +59,8 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ord
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="card p-4">
-          <label className="label">Status</label>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className="input w-full">
+          <label className="label" htmlFor="order-status">Status</label>
+          <select id="order-status" value={status} onChange={(e) => setStatus(e.target.value)} className="input w-full">
             {['booked', 'picked_up', 'handed_to_office', 'shipped', 'delivered', 'cancelled'].map((s) => (
               <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>
             ))}
@@ -67,10 +68,10 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ord
           <button className="btn btn-primary mt-3 w-full" onClick={() => save('status', status)}>Save status</button>
         </div>
         <div className="card p-4">
-          <label className="label">Tracking number</label>
-          <input className="input w-full" value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} />
-          <label className="label mt-2 block">Carrier</label>
-          <input className="input w-full" value={trackingCarrier} onChange={(e) => setTrackingCarrier(e.target.value)} />
+          <label className="label" htmlFor="order-tracking">Tracking number</label>
+          <input className="input w-full" id="order-tracking" value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} />
+          <label className="label mt-2 block" htmlFor="order-carrier">Carrier</label>
+          <input className="input w-full" id="order-carrier" value={trackingCarrier} onChange={(e) => setTrackingCarrier(e.target.value)} />
           <button className="btn btn-primary mt-3 w-full" onClick={() => {
             save('trackingNumber', trackingNumber)
             save('trackingCarrier', trackingCarrier)
@@ -80,7 +81,7 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ord
           )}
         </div>
         <div className="card p-4">
-          <label className="label">Print</label>
+          <h3 className="font-semibold text-sm">Print</h3>
           <div className="space-y-2">
             <a href={`/admin/print/sticker/${order.orderNumber}`} className="btn btn-outline w-full">Print A6 sticker</a>
             <a href={`/admin/print/customs/${order.orderNumber}`} className="btn btn-outline w-full">Print CN22/CN23 customs</a>

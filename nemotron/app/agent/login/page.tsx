@@ -20,8 +20,8 @@ export default function AgentLoginPage() {
       })
       if (!res.ok) throw new Error('Invalid email or password')
       window.location.href = '/agent/dashboard'
-    } catch (err: any) {
-      setError(err.message || 'Login failed')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed')
     } finally {
       setSubmitting(false)
     }
@@ -34,12 +34,12 @@ export default function AgentLoginPage() {
       {error && <div className="mb-4 p-2 rounded bg-red-50 text-red-700 text-sm border border-red-100">{error}</div>}
       <form onSubmit={submit} className="space-y-4">
         <div>
-          <label className="label">Email</label>
-          <input className="input" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <label className="label" htmlFor="agent-login-email">Email</label>
+          <input className="input" id="agent-login-email" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div>
-          <label className="label">Password</label>
-          <input className="input" required type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <label className="label" htmlFor="agent-login-password">Password</label>
+          <input className="input" id="agent-login-password" required type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         <button className="btn btn-primary w-full" disabled={submitting}>
           {submitting ? 'Signing in...' : 'Sign in'}

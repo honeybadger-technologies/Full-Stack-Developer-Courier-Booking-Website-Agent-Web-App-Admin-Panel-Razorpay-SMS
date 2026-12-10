@@ -7,7 +7,7 @@ import { formatMoney } from '@/lib/currency'
 export default function ExcelBookPage() {
   const { user } = useSession()
   const [csv, setCsv] = useState('')
-  const [items, setItems] = useState<any[]>([])
+  const [items, setItems] = useState<{ description: string; weightKg: number; amount: number }[]>([])
   const [preview, setPreview] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
@@ -53,8 +53,8 @@ export default function ExcelBookPage() {
       if (!res.ok) throw new Error(data.error || 'Booking failed')
       setMessage({ kind: 'success', text: `Booked ${data.orderNumber}` })
       setItems([]); setPreview(false); setCsv('')
-    } catch (err: any) {
-      setMessage({ kind: 'error', text: err.message || 'Booking failed' })
+    } catch (err) {
+      setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Booking failed' })
     } finally {
       setSubmitting(false)
     }

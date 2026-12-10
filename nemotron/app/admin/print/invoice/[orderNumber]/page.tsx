@@ -45,7 +45,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ orderN
             </tr>
           </thead>
           <tbody>
-            {order.items.map((it: any) => (
+            {order.items.map((it) => (
               <tr key={it.id}>
                 <td className="border p-2">{it.description}</td>
                 <td className="border p-2">{it.weightKg}</td>

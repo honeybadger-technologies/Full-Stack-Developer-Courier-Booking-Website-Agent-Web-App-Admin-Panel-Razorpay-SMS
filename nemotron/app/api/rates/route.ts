@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { listRates, setRate, findRate } from '@/lib/store'
+import { listRates, setRate } from '@/lib/store'
 import { rateSchema } from '@/lib/validators'
 import { currentUser } from '@/lib/auth'
 

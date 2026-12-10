@@ -1,5 +1,4 @@
 import { findRate } from './store'
-import { formatMoney } from './currency'
 
 export interface PriceBreakdown {
   destinationCountry: string

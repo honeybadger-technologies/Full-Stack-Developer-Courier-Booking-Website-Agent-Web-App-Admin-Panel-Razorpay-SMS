@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
+import { type Rate } from '@/lib/store'
 
 const rateSchema = z.object({
   destinationCountry: z.string().min(1),
@@ -13,7 +14,7 @@ const rateSchema = z.object({
 })
 
 export default function AdminRatesPage() {
-  const [rates, setRates] = useState<any[]>([])
+  const [rates, setRates] = useState<Rate[]>([])
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState({
     destinationCountry: '', weightMinKg: '', weightMaxKg: '', indiaPostRate: '', margin: '', currency: 'INR',
@@ -42,8 +43,8 @@ export default function AdminRatesPage() {
       if (!res.ok) throw new Error(data.error || 'Failed')
       setMessage({ kind: 'success', text: 'Rate saved' })
       setRates([...rates, data])
-    } catch (err: any) {
-      setMessage({ kind: 'error', text: err.message || 'Failed to save rate' })
+    } catch (err) {
+      setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to save rate' })
     }
   }
 
@@ -59,32 +60,32 @@ export default function AdminRatesPage() {
           <h3 className="font-semibold mb-4">Add / update rate</h3>
           <form onSubmit={save} className="space-y-3">
             <div>
-              <label className="label">Destination country</label>
-              <input className="input" required value={form.destinationCountry} onChange={(e) => setForm({ ...form, destinationCountry: e.target.value })} />
+              <label className="label" htmlFor="rate-country">Destination country</label>
+              <input className="input" id="rate-country" required value={form.destinationCountry} onChange={(e) => setForm({ ...form, destinationCountry: e.target.value })} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="label">Min weight (kg)</label>
-                <input className="input" required type="number" value={form.weightMinKg} onChange={(e) => setForm({ ...form, weightMinKg: e.target.value })} />
+                <label className="label" htmlFor="rate-min">Min weight (kg)</label>
+                <input className="input" id="rate-min" required type="number" value={form.weightMinKg} onChange={(e) => setForm({ ...form, weightMinKg: e.target.value })} />
               </div>
               <div>
-                <label className="label">Max weight (kg)</label>
-                <input className="input" required type="number" value={form.weightMaxKg} onChange={(e) => setForm({ ...form, weightMaxKg: e.target.value })} />
+                <label className="label" htmlFor="rate-max">Max weight (kg)</label>
+                <input className="input" id="rate-max" required type="number" value={form.weightMaxKg} onChange={(e) => setForm({ ...form, weightMaxKg: e.target.value })} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="label">India Post rate</label>
-                <input className="input" required type="number" value={form.indiaPostRate} onChange={(e) => setForm({ ...form, indiaPostRate: e.target.value })} />
+                <label className="label" htmlFor="rate-india">India Post rate</label>
+                <input className="input" id="rate-india" required type="number" value={form.indiaPostRate} onChange={(e) => setForm({ ...form, indiaPostRate: e.target.value })} />
               </div>
               <div>
-                <label className="label">Margin</label>
-                <input className="input" required type="number" value={form.margin} onChange={(e) => setForm({ ...form, margin: e.target.value })} />
+                <label className="label" htmlFor="rate-margin">Margin</label>
+                <input className="input" id="rate-margin" required type="number" value={form.margin} onChange={(e) => setForm({ ...form, margin: e.target.value })} />
               </div>
             </div>
             <div>
-              <label className="label">Currency</label>
-              <input className="input" required value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} />
+              <label className="label" htmlFor="rate-currency">Currency</label>
+              <input className="input" id="rate-currency" required value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} />
             </div>
             <button className="btn btn-primary w-full">Save rate</button>
           </form>

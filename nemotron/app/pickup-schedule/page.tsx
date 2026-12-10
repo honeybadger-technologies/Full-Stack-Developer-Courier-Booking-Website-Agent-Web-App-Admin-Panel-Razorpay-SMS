@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useSession } from '@/components/useSession'
-import { formatMoney } from '@/lib/currency'
 
 export default function PickupSchedulePage() {
   const { user } = useSession()
@@ -35,8 +34,8 @@ export default function PickupSchedulePage() {
         body: JSON.stringify({ pickupScheduledAt: date, status: 'booked' }),
       })
       setMessage({ kind: 'success', text: `Pickup scheduled for ${order.orderNumber} on ${date}` })
-    } catch (err: any) {
-      setMessage({ kind: 'error', text: err.message || 'Failed to schedule' })
+    } catch (err) {
+      setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to schedule' })
     } finally {
       setSubmitting(false)
     }
@@ -48,12 +47,12 @@ export default function PickupSchedulePage() {
         <h2 className="text-xl font-bold text-gray-900">Schedule a pickup</h2>
         <div className="space-y-4">
           <div>
-            <label className="label">Order ID</label>
-            <input className="input" required value={orderId} onChange={(e) => setOrderId(e.target.value)} />
+            <label className="label" htmlFor="pickup-order-id">Order ID</label>
+            <input className="input" id="pickup-order-id" required value={orderId} onChange={(e) => setOrderId(e.target.value)} />
           </div>
           <div>
-            <label className="label">Pickup date</label>
-            <input className="input" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+            <label className="label" htmlFor="pickup-date">Pickup date</label>
+            <input className="input" id="pickup-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
           <button className="btn btn-primary w-full" disabled={submitting}>
             {submitting ? 'Scheduling...' : 'Schedule pickup'}

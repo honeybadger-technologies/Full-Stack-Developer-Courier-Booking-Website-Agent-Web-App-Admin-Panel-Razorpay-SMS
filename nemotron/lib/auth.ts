@@ -1,30 +1,15 @@
-import { createUser, getUserByEmail, verifyPassword, getUser } from './store'
+import { getUserByEmail, verifyPassword, getUser, type Role, type User } from './store'
 import { cookies } from 'next/headers'
+import { signSession, readSession, SESSION_COOKIE, SESSION_TTL_MS } from './session'
 
-const SESSION_COOKIE = 'cb_session'
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000
+export type { Role }
 
-function signSession(userId: string): string {
-  const payload = { userId, exp: Date.now() + SESSION_TTL_MS }
-  return Buffer.from(JSON.stringify(payload)).toString('base64url')
-}
+type SessionPayload = { userId: string; role: string; exp: number }
 
-function readSession(): { userId: string; exp: number } | null {
-  try {
-    const cookieStore = cookies()
-    const token = cookieStore.get(SESSION_COOKIE)?.value
-    if (!token) return null
-    const payload = JSON.parse(Buffer.from(token, 'base64url').toString('utf8'))
-    if (!payload || !payload.userId || Date.now() > payload.exp) return null
-    return payload
-  } catch {
-    return null
-  }
-}
-
-export async function createSession(userId: string): Promise<void> {
-  const cookieStore = cookies()
-  cookieStore.set(SESSION_COOKIE, signSession(userId), {
+export async function createSession(userId: string, role: string): Promise<void> {
+  const cookieStore = await cookies()
+  const token = await signSession(userId, role)
+  cookieStore.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
@@ -32,19 +17,27 @@ export async function createSession(userId: string): Promise<void> {
   })
 }
 
-export function destroySession(): void {
-  const cookieStore = cookies()
+export async function destroySession(): Promise<void> {
+  const cookieStore = await cookies()
   cookieStore.set(SESSION_COOKIE, '', { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 0 })
 }
 
-export function currentUserId(): string | null {
-  return readSession()?.userId ?? null
+async function readSessionFromCookies(): Promise<SessionPayload | null> {
+  const cookieStore = await cookies()
+  const token = cookieStore.get(SESSION_COOKIE)?.value
+  if (!token) return null
+  return readSession(token)
 }
 
-export async function currentUser() {
-  const userId = currentUserId()
+export async function currentUserId(): Promise<string | null> {
+  const payload = await readSessionFromCookies()
+  return payload?.userId ?? null
+}
+
+export async function currentUser(): Promise<User | null> {
+  const userId = await currentUserId()
   if (!userId) return null
-  return getUser(userId)
+  return getUser(userId) ?? null
 }
 
 export async function requireRole(allowed: Role[]) {
@@ -53,9 +46,9 @@ export async function requireRole(allowed: Role[]) {
   return user
 }
 
-export async function login(email: string, password: string) {
+export async function login(email: string, password: string): Promise<User | null> {
   const user = getUserByEmail(email)
   if (!user || !verifyPassword(password, user.passwordHash)) return null
-  await createSession(user.id)
+  await createSession(user.id, user.role)
   return user
 }

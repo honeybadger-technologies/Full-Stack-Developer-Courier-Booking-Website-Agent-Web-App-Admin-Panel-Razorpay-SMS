@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useSession } from '@/components/useSession'
-import { formatMoney } from '@/lib/pricing'
 
 export default function BookPage() {
   const { user } = useSession()
@@ -37,8 +36,8 @@ export default function BookPage() {
       if (!res.ok) throw new Error(data.error || 'Booking failed')
       setMessage({ kind: 'success', text: `Booked ${data.orderNumber}` })
       setReceiverName(''); setReceiverPhone(''); setReceiverAddress(''); setDescription(''); setWeight('1')
-    } catch (err: any) {
-      setMessage({ kind: 'error', text: err.message || 'Booking failed' })
+    } catch (err) {
+      setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Booking failed' })
     } finally {
       setSubmitting(false)
     }
@@ -60,34 +59,34 @@ export default function BookPage() {
         <h2 className="text-xl font-bold text-gray-900">Book a parcel</h2>
         <div className="space-y-4">
           <div>
-            <label className="label">Receiver name</label>
-            <input className="input" required value={receiverName} onChange={(e) => setReceiverName(e.target.value)} />
+            <label className="label" htmlFor="book-receiver-name">Receiver name</label>
+            <input className="input" id="book-receiver-name" required value={receiverName} onChange={(e) => setReceiverName(e.target.value)} />
           </div>
           <div>
-            <label className="label">Receiver phone</label>
-            <input className="input" required type="tel" value={receiverPhone} onChange={(e) => setReceiverPhone(e.target.value)} />
+            <label className="label" htmlFor="book-receiver-phone">Receiver phone</label>
+            <input className="input" id="book-receiver-phone" required type="tel" value={receiverPhone} onChange={(e) => setReceiverPhone(e.target.value)} />
           </div>
           <div>
-            <label className="label">Receiver address</label>
-            <textarea className="input" required minLength="5" value={receiverAddress} onChange={(e) => setReceiverAddress(e.target.value)} />
+            <label className="label" htmlFor="book-receiver-address">Receiver address</label>
+            <textarea className="input" id="book-receiver-address" required minLength={5} value={receiverAddress} onChange={(e) => setReceiverAddress(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Destination country</label>
-              <select className="input" value={country} onChange={(e) => setCountry(e.target.value)}>
+              <label className="label" htmlFor="book-country">Destination country</label>
+              <select className="input" id="book-country" value={country} onChange={(e) => setCountry(e.target.value)}>
                 {['India', 'USA', 'UK', 'Australia', 'Germany', 'Canada'].map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="label">Weight (kg)</label>
-              <input className="input" type="number" step="0.1" required value={weight} onChange={(e) => setWeight(e.target.value)} />
+              <label className="label" htmlFor="book-weight">Weight (kg)</label>
+              <input className="input" id="book-weight" type="number" step="0.1" required value={weight} onChange={(e) => setWeight(e.target.value)} />
             </div>
           </div>
           <div>
-            <label className="label">Description</label>
-            <input className="input" value={description} onChange={(e) => setDescription(e.target.value)} />
+            <label className="label" htmlFor="book-description">Description</label>
+            <input className="input" id="book-description" value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
           <button className="btn btn-primary w-full" disabled={submitting}>
             {submitting ? 'Booking...' : 'Book parcel'}

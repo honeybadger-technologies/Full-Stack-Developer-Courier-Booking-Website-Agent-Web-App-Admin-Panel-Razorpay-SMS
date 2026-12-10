@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { type Order, type OrderStatus } from '@/lib/store'
 
 const STATUS_OPTIONS = ['booked', 'picked_up', 'handed_to_office', 'shipped', 'delivered', 'cancelled']
 
 export default function AdminOrdersPage() {
-  const [orders, setOrders] = useState<any[]>([])
+  const [orders, setOrders] = useState<Order[]>([])
   const [filter, setFilter] = useState('')
   const [loading, setLoading] = useState(true)
 
@@ -32,7 +33,7 @@ export default function AdminOrdersPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, status }),
     })
-    setOrders(orders.map((o) => (o.id === id ? { ...o, status } : o)))
+    setOrders(orders.map((o) => (o.id === id ? { ...o, status: status as OrderStatus } : o)))
   }
 
   if (loading) return <div className="max-w-6xl mx-auto px-4 py-8">Loading orders...</div>

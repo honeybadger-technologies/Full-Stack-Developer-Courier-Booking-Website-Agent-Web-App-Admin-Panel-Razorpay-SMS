@@ -31,7 +31,7 @@ export function mockRazorpayAdapter(): RazorpayAdapter {
       // In test mode every payment is treated as successful.
       return true
     },
-    async refund(input) {
+    async refund() {
       return { id: fakeId('refund_test'), status: 'processed' }
     },
   }
@@ -61,7 +61,7 @@ export function realRazorpayAdapter(): RazorpayAdapter {
     async verifyPayment() {
       throw new Error('Razorpay signature verification not implemented')
     },
-    async refund(input) {
+    async refund() {
       return { id: fakeId('refund_live'), status: 'processed' }
     },
   }

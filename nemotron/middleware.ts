@@ -1,16 +1,26 @@
-import { NextResponse } from 'next/server'
-import { getUser } from '@/lib/store'
+import { NextResponse, NextRequest } from 'next/server'
+import { readSession, SESSION_COOKIE } from './lib/session'
 
-export function middleware(request: Request) {
+// Sign-in pages and the sign-in API stay outside route protection.
+const OPEN_PATHS = ['/login', '/api/login']
+const OPEN_PREFIXES = ['/admin/login', '/agent/login']
+
+export async function middleware(request: NextRequest) {
   const url = new URL(request.url)
   const { pathname } = url
-  const token = request.cookies.get('cb_session')?.value
-  let user: { id: string; role: string } | null = null
+
+  // Leave the sign-in pages and the sign-in API unprotected.
+  if (OPEN_PATHS.includes(pathname) || OPEN_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+    return NextResponse.next()
+  }
+
+  // Validate the signed session cookie. The payload carries userId + role, so
+  // the middleware can enforce roles without importing the Node-only store.
+  let user: { userId: string; role: string } | null = null
+  const token = request.cookies.get(SESSION_COOKIE)?.value
   if (token) {
-    try {
-      const payload = JSON.parse(Buffer.from(token, 'base64url').toString('utf8'))
-      if (payload?.userId) user = getUser(payload.userId) ?? null
-    } catch {}
+    const payload = await readSession(token)
+    if (payload) user = { userId: payload.userId, role: payload.role }
   }
 
   const requireAuth = () => {

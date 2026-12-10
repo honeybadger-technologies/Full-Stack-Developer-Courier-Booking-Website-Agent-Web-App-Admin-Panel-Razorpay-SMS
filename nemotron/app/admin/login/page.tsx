@@ -20,8 +20,8 @@ export default function AdminLoginPage() {
       })
       if (!res.ok) throw new Error('Invalid admin credentials')
       window.location.href = '/admin'
-    } catch (err: any) {
-      setError(err.message || 'Login failed')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed')
     } finally {
       setSubmitting(false)
     }
@@ -34,12 +34,12 @@ export default function AdminLoginPage() {
       {error && <div className="mb-4 p-2 rounded bg-red-50 text-red-700 text-sm border border-red-100">{error}</div>}
       <form onSubmit={submit} className="space-y-4">
         <div>
-          <label className="label">Email</label>
-          <input className="input" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <label className="label" htmlFor="admin-login-email">Email</label>
+          <input className="input" id="admin-login-email" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div>
-          <label className="label">Password</label>
-          <input className="input" required type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <label className="label" htmlFor="admin-login-password">Password</label>
+          <input className="input" id="admin-login-password" required type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         <button className="btn btn-primary w-full" disabled={submitting}>
           {submitting ? 'Signing in...' : 'Sign in'}

@@ -242,7 +242,7 @@ export function listOrders(filters?: {
 export function createOrder(input: {
   customerId: string; receiverName: string; receiverPhone: string;
   receiverAddress: string; destinationCountry: string; destinationPincode?: string;
-  weightKg: number; chargedWeightKg: number; items: OrderItem[];
+  weightKg: number; chargedWeightKg: number; items: { description: string; weightKg: number; amount: number }[];
   amount: number; currency: string; margin: number; indiaPostRate: number;
   pickupScheduledAt?: string;
 }): Order {
@@ -367,7 +367,7 @@ export function setRate(input: {
 export function findRate(destinationCountry: string, weightKg: number): Rate | undefined {
   return data().rates.find(
     (r) => r.destinationCountry === destinationCountry &&
-      weightKg >= r.weightMinKg && weightKg <= r.weightMaxKg
+      weightKg >= r.weightMinKg && weightKg < r.weightMaxKg
   )
 }
 

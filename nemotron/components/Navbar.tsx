@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { useSession } from '@/components/useSession'
 
 const NAV = [
   { href: '/', label: 'Price' },

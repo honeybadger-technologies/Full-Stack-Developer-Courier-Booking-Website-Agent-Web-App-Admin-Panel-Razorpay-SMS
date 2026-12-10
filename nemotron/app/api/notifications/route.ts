@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { listNotifications } from '@/lib/store'
 import { requireRole } from '@/lib/auth'
-import { Role } from '@/lib/store'
 
 export async function GET() {
   const user = await requireRole(['admin'])

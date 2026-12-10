@@ -35,9 +35,10 @@ export default function HomePage() {
         <p className="text-gray-600 mb-6">India Post rate + fixed margin (set in admin). All prices in INR.</p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className="label">Destination country</label>
+            <label className="label" htmlFor="home-country">Destination country</label>
             <select
               className="input"
+              id="home-country"
               value={country}
               onChange={(e) => setCountry(e.target.value)}
             >
@@ -47,8 +48,8 @@ export default function HomePage() {
             </select>
           </div>
           <div>
-            <label className="label">Weight (kg)</label>
-            <input className="input" type="number" step="0.1" value={weight} onChange={(e) => setWeight(e.target.value)} />
+            <label className="label" htmlFor="home-weight">Weight (kg)</label>
+            <input className="input" id="home-weight" type="number" step="0.1" value={weight} onChange={(e) => setWeight(e.target.value)} />
           </div>
           <div className="flex items-end">
             <button className="btn btn-primary" onClick={calculate} disabled={fetching}>

@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { formatMoney } from '@/lib/currency'
+import { type Payment } from '@/lib/store'
 
 export default function AdminPaymentsPage() {
-  const [payments, setPayments] = useState<any[]>([])
+  const [payments, setPayments] = useState<Payment[]>([])
   const [orderId, setOrderId] = useState('')
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<'cash' | 'bank_transfer'>('cash')
@@ -34,8 +34,8 @@ export default function AdminPaymentsPage() {
       if (!res.ok) throw new Error(data.error || 'Failed')
       setMessage({ kind: 'success', text: 'Payment recorded' })
       setOrderId(''); setAmount(''); setReference('')
-    } catch (err: any) {
-      setMessage({ kind: 'error', text: err.message || 'Failed to record' })
+    } catch (err) {
+      setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to record' })
     }
   }
 
@@ -51,25 +51,25 @@ export default function AdminPaymentsPage() {
           <h3 className="font-semibold mb-4">Record cash / bank transfer</h3>
           <form onSubmit={record} className="space-y-3">
             <div>
-              <label className="label">Order ID</label>
-              <input className="input" required value={orderId} onChange={(e) => setOrderId(e.target.value)} />
+              <label className="label" htmlFor="pay-order-id">Order ID</label>
+              <input className="input" id="pay-order-id" required value={orderId} onChange={(e) => setOrderId(e.target.value)} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="label">Amount</label>
-                <input className="input" required type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                <label className="label" htmlFor="pay-amount">Amount</label>
+                <input className="input" id="pay-amount" required type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
               </div>
               <div>
-                <label className="label">Method</label>
-                <select className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
+                <label className="label" htmlFor="pay-method">Method</label>
+                <select className="input" id="pay-method" value={method} onChange={(e) => setMethod(e.target.value as 'cash' | 'bank_transfer')}>
                   <option value="cash">Cash</option>
                   <option value="bank_transfer">Bank transfer</option>
                 </select>
               </div>
             </div>
             <div>
-              <label className="label">Reference / transaction ID</label>
-              <input className="input" required value={reference} onChange={(e) => setReference(e.target.value)} />
+              <label className="label" htmlFor="pay-reference">Reference / transaction ID</label>
+              <input className="input" id="pay-reference" required value={reference} onChange={(e) => setReference(e.target.value)} />
             </div>
             <button className="btn btn-primary w-full">Record payment</button>
           </form>

@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server'
 import { getOrder, updateOrder, createPayment, recordNotification, listPayments } from '@/lib/store'
 import { manualPaymentSchema } from '@/lib/validators'
 import { requireRole } from '@/lib/auth'
-import { Role } from '@/lib/store'
 import { SMS_EVENTS } from '@/lib/notifications'
 
 // Admin records a cash or bank-transfer payment against an order.

@@ -4,17 +4,16 @@ import { useEffect, useState } from 'react'
 import { useSession } from '@/components/useSession'
 import { useRouter } from 'next/navigation'
 import { formatMoney } from '@/lib/currency'
+import { type Order } from '@/lib/store'
 
 export default function AccountPage() {
   const { user, loading } = useSession()
   const router = useRouter()
-  const [orders, setOrders] = useState<any[]>([])
-  const [ordersLoading, setOrdersLoading] = useState(false)
-
-  if (loading) return <div className="max-w-4xl mx-auto px-4 py-8">Loading...</div>
-  if (!user) return <div className="max-w-md mx-auto px-4 py-8 card"><p>Please <a href="/login">sign in</a>.</p></div>
+  const [orders, setOrders] = useState<Order[]>([])
+  const [, setOrdersLoading] = useState(false)
 
   useEffect(() => {
+    if (loading || !user) return
     let mounted = true
     const loadOrders = async () => {
       setOrdersLoading(true)
@@ -28,7 +27,10 @@ export default function AccountPage() {
     }
     loadOrders()
     return () => { mounted = false }
-  }, [user?.id])
+  }, [user?.id, loading])
+
+  if (loading) return <div className="max-w-4xl mx-auto px-4 py-8">Loading...</div>
+  if (!user) return <div className="max-w-md mx-auto px-4 py-8 card"><p>Please <a href="/login">sign in</a>.</p></div>
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">

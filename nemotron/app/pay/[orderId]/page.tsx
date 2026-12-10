@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'react'
 import { useSession } from '@/components/useSession'
 import { formatMoney } from '@/lib/currency'
+import { type Order } from '@/lib/store'
 
 export default function PayPage({ params }: { params: Promise<{ orderId: string }> }) {
   const { user } = useSession()
   const [orderId, setOrderId] = useState('')
-  const [order, setOrder] = useState<any>(null)
-  const [mode, setMode] = useState<'test' | 'live'>('test')
+  const [order, setOrder] = useState<Order | null>(null)
+  const [mode] = useState<'test' | 'live'>('test')
   const [paying, setPaying] = useState(false)
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
 
@@ -52,8 +53,8 @@ export default function PayPage({ params }: { params: Promise<{ orderId: string 
       if (!res.ok) throw new Error(data.error || 'Payment failed')
       setMessage({ kind: 'success', text: 'Payment successful!' })
       if (order) setOrder({ ...order, paymentStatus: 'paid' })
-    } catch (err: any) {
-      setMessage({ kind: 'error', text: err.message || 'Payment failed' })
+    } catch (err) {
+      setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Payment failed' })
     } finally {
       setPaying(false)
     }

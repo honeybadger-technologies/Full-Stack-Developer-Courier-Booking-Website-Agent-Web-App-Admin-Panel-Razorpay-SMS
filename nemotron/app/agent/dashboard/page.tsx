@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { formatMoney } from '@/lib/currency'
 
 const STATUS_LABEL: Record<string, string> = {
   scheduled: 'Scheduled',
@@ -10,8 +9,17 @@ const STATUS_LABEL: Record<string, string> = {
   completed: 'Completed',
 }
 
+type PickupView = {
+  id: string
+  orderNumber: string
+  receiverName: string
+  receiverAddress: string
+  weightKg: number
+  status: string
+}
+
 export default function AgentDashboardPage() {
-  const [pickups, setPickups] = useState<any[]>([])
+  const [pickups, setPickups] = useState<PickupView[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -32,7 +40,7 @@ export default function AgentDashboardPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-bold text-gray-900">Today's pickups</h2>
+        <h2 className="text-xl font-bold text-gray-900">Today&apos;s pickups</h2>
         <a href="/agent/logout" className="btn btn-outline text-sm">Sign out</a>
       </div>
       {pickups.length === 0 ? (

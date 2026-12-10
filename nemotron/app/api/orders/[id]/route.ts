@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getOrder } from '@/lib/store'
 import { requireRole } from '@/lib/auth'
-import { Role } from '@/lib/store'
 
 export async function GET(
   _req: Request,
