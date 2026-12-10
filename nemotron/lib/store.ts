@@ -573,6 +573,20 @@ export function seedDemoData(): void {
     }
   }
 
-  if (backfilled) writeStore(d)
+  // One key for every payment: the order id. Older payments that were
+  // recorded against an order number (e.g. CB-3638) are migrated to the
+  // order id so reconciliation matches a single key everywhere.
+  const orderById = new Map(d.orders.map((o) => [o.id, o]))
+  let migrated = false
+  for (const payment of d.payments) {
+    if (orderById.has(payment.orderId)) continue
+    const byNumber = d.orders.find((o) => o.orderNumber === payment.orderId)
+    if (byNumber) {
+      payment.orderId = byNumber.id
+      migrated = true
+    }
+  }
+
+  if (backfilled || migrated) writeStore(d)
   else cached = d
 }

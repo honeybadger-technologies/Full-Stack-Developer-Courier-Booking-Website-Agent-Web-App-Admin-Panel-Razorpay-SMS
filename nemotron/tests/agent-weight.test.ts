@@ -66,6 +66,9 @@ describe('agent records actual weight (server-side reprice)', () => {
       newAmount: 2350,
       balance: 600,
       rateId: expect.any(String),
+      // The balance-due SMS goes to the account holder (customer's phone), not
+      // the receiver phone.
+      smsTo: '+91 98765 43210',
     })
 
     // An SMS with the pay link is recorded for the account holder.

@@ -88,13 +88,16 @@ export default function AccountPage() {
                 {orders.map((o) => {
                   const due = (o.balanceDue ?? 0) > 0 ? o.balanceDue! : o.amount
                   const unpaid = o.paymentStatus !== 'paid' || (o.balanceDue ?? 0) > 0
+                  // An order with an outstanding balance is not "paid" until
+                  // the balance is settled, even if its status was paid before.
+                  const paymentLabel = (o.balanceDue ?? 0) > 0 ? 'Balance due' : o.paymentStatus
                   return (
                     <tr key={o.id}>
                       <td className="font-mono">{o.orderNumber}</td>
                       <td>{o.destinationCountry}</td>
                       <td>{o.weightKg} kg</td>
                       <td>{formatMoney(o.amount)}</td>
-                      <td>{o.paymentStatus}</td>
+                      <td>{paymentLabel}</td>
                       <td>{o.status.replace(/_/g, ' ')}</td>
                       <td>
                         <a href={`/track/${o.orderNumber}`} className="text-brand-600 text-sm underline">Track</a>{' '}

@@ -13,20 +13,32 @@ export default function AdminPaymentsPage() {
   const [reference, setReference] = useState('')
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let mounted = true
     Promise.all([
-      fetch('/api/payments').then((r) => r.json()),
-      fetch('/api/orders').then((r) => r.json()),
+      fetch('/api/payments/record').then((r) => {
+        if (!r.ok) throw new Error(`Payments list failed (${r.status})`)
+        return r.json()
+      }),
+      fetch('/api/orders').then((r) => {
+        if (!r.ok) throw new Error(`Orders list failed (${r.status})`)
+        return r.json()
+      }),
     ])
       .then(([paymentsData, ordersData]) => {
         if (!mounted) return
         setPayments(Array.isArray(paymentsData) ? paymentsData : [])
         setOrders(Array.isArray(ordersData) ? ordersData : [])
+        setError(null)
         setLoading(false)
       })
-      .catch(() => setLoading(false))
+      .catch((err) => {
+        if (!mounted) return
+        setError(err instanceof Error ? err.message : 'Failed to load payments')
+        setLoading(false)
+      })
     return () => { mounted = false }
   }, [])
 
@@ -35,8 +47,9 @@ export default function AdminPaymentsPage() {
   // Per-order reconciliation: amount due vs total paid.
   const reconciliation = orders.map((o) => {
     const due = (o.balanceDue ?? 0) > 0 ? o.balanceDue! : o.amount
+    // Match payments stored by order id or by order number (legacy records).
     const paid = payments
-      .filter((p) => p.orderId === o.id)
+      .filter((p) => p.orderId === o.id || p.orderId === o.orderNumber)
       .reduce((s, p) => s + p.amount, 0)
     const status = paid === 0 ? 'pending' : paid >= due ? 'reconciled' : 'underpaid'
     return { order: o, due, paid, status }
@@ -56,7 +69,9 @@ export default function AdminPaymentsPage() {
       setMessage({ kind: 'success', text: 'Payment recorded' })
       setOrderId(''); setAmount(''); setReference('')
       // Refresh payments so the new payment and reconciliation show.
-      const paymentsData = await fetch('/api/payments').then((r) => r.json())
+      const refreshRes = await fetch('/api/payments/record')
+      if (!refreshRes.ok) throw new Error(`Payments list failed (${refreshRes.status})`)
+      const paymentsData = await refreshRes.json()
       setPayments(Array.isArray(paymentsData) ? paymentsData : [])
     } catch (err) {
       setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to record' })
@@ -64,6 +79,13 @@ export default function AdminPaymentsPage() {
   }
 
   if (loading) return <div className="max-w-4xl mx-auto px-4 py-8">Loading payments...</div>
+  if (error) return (
+    <div className="max-w-4xl mx-auto px-4 py-8 card border-red-200 bg-red-50">
+      <h2 className="text-xl font-bold text-red-800">Payments</h2>
+      <p className="text-red-700 mt-2">{error}</p>
+      <p className="text-sm text-gray-600 mt-2">The payments list could not be loaded. Check the server console and try again.</p>
+    </div>
+  )
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">

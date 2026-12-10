@@ -27,27 +27,29 @@ export async function POST(req: Request) {
       if (!order || order.customerId !== user.id) {
         return NextResponse.json({ error: `Order not found: ${id}` }, { status: 404 })
       }
+      // Store every payment against the order id (one key everywhere).
+      const resolvedId = order.id
       const payingBalance = (order.balanceDue ?? 0) > 0
       const amount = payingBalance ? order.balanceDue! : order.amount
 
-      const updated = updateOrder(id, {
+      const updated = updateOrder(resolvedId, {
         paymentStatus: 'paid',
         razorpayPaymentId,
         razorpayOrderId,
         ...(payingBalance ? { balanceDue: undefined, creditDue: undefined } : {}),
       })
       if (updated) {
-        createPayment({ orderId: id, amount, method: 'razorpay', status: 'paid', reference: razorpayPaymentId })
-        const customer = getUser(order.customerId)
-        if (customer) {
-          if (payingBalance) {
+        createPayment({ orderId: resolvedId, amount, method: 'razorpay', status: 'paid', reference: razorpayPaymentId })
+        // "parcel booked" is sent once at booking time (POST /api/orders), so
+        // paying must not repeat it. Only a balance payment notifies again.
+        if (payingBalance) {
+          const customer = getUser(order.customerId)
+          if (customer) {
             await notifyCustomer(order, customer, SMS_EVENTS.balancePaid, `Balance of ₹${amount} paid. Your parcel ${order.orderNumber} is fully paid.`).catch(() => {})
-          } else if (order.paymentStatus !== 'paid') {
-            await notifyCustomer(order, customer, SMS_EVENTS.booked).catch(() => {})
           }
         }
       }
-      results.push({ orderId: id, orderNumber: order.orderNumber, amount })
+      results.push({ orderId: resolvedId, orderNumber: order.orderNumber, amount })
     }
 
     return NextResponse.json({ ok: true, orders: results })

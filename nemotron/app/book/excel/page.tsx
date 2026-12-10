@@ -24,6 +24,7 @@ export default function ExcelBookPage() {
   const [preview, setPreview] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
+  const [lastBooked, setLastBooked] = useState<string[]>([])
 
   if (!user) {
     return (
@@ -81,9 +82,10 @@ export default function ExcelBookPage() {
       }
       setRows((current) => current.map((r) => (r.amount !== undefined && !r.error && !r.booked ? { ...r, booked: true, orderNumber: created.shift() } : r)))
       const total = rows.filter((r) => r.amount !== undefined && !r.error).reduce((s, r) => s + (r.amount || 0), 0)
+      setLastBooked([...created])
       setMessage({
         kind: 'success',
-        text: `Booked ${created.length} parcel${created.length === 1 ? '' : 's'} (${created.join(', ')}). Total ₹${total.toFixed(0)} — pay each order from your account.`,
+        text: `Booked ${created.length} parcel${created.length === 1 ? '' : 's'} (${created.join(', ')}). Total ₹${total.toFixed(0)}.`,
       })
       setPreview(false)
     } catch (err) {
@@ -121,6 +123,14 @@ export default function ExcelBookPage() {
           <div className={`mt-3 p-2 rounded ${message.kind === 'success' ? 'bg-green-50 text-green-800 border border-green-100' : 'bg-red-50 text-red-800 border border-red-100'}`}>
             {message.text}
           </div>
+        )}
+        {message?.kind === 'success' && lastBooked.length > 0 && (
+          <a
+            href={`/pay?orders=${lastBooked.join(',')}`}
+            className="btn btn-primary mt-3 block w-fit"
+          >
+            Pay all booked orders now
+          </a>
         )}
       </div>
 

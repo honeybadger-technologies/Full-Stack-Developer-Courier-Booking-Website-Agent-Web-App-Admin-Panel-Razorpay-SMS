@@ -180,11 +180,14 @@ export default function AgentPickupPage({ params }: { params: Promise<{ id: stri
       if (updated) setOrder(updated)
 
       if (repriced) {
-        const { previousAmount, newAmount, balance } = repriced
+        const { previousAmount, newAmount, balance, smsTo } = repriced
+        // Show the number the SMS was really sent to (the customer's phone,
+        // falling back to the receiver phone), not the receiver's phone.
+        const sentTo = smsTo ?? order.receiverPhone
         if (balance > 0) {
           setMessage({
             kind: 'success',
-            text: `Marked as ${status.replace('_', ' ')}. Repriced ${actualWeight} kg ${order.destinationCountry}: ${formatMoney(newAmount)} (was ${formatMoney(previousAmount)}). Balance due ${formatMoney(balance)} — SMS payment link sent to ${order.receiverPhone}`,
+            text: `Marked as ${status.replace('_', ' ')}. Repriced ${actualWeight} kg ${order.destinationCountry}: ${formatMoney(newAmount)} (was ${formatMoney(previousAmount)}). Balance due ${formatMoney(balance)} — SMS payment link sent to ${sentTo}`,
           })
         } else if (balance < 0) {
           setMessage({

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { type Order } from '@/lib/store'
 
 const STATUS_LABEL: Record<string, string> = {
@@ -23,6 +24,13 @@ type PickupView = {
 export default function AgentDashboardPage() {
   const [pickups, setPickups] = useState<PickupView[]>([])
   const [loading, setLoading] = useState(true)
+  const router = useRouter()
+
+  const signOut = async () => {
+    await fetch('/api/logout', { method: 'POST' })
+    router.push('/login')
+    router.refresh()
+  }
 
   useEffect(() => {
     let mounted = true
@@ -43,7 +51,7 @@ export default function AgentDashboardPage() {
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-xl font-bold text-gray-900">Today&apos;s pickups</h2>
-        <a href="/agent/logout" className="btn btn-outline text-sm">Sign out</a>
+        <button onClick={signOut} className="btn btn-outline text-sm">Sign out</button>
       </div>
       {pickups.length === 0 ? (
         <div className="card p-8 text-center">

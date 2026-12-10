@@ -41,8 +41,10 @@ export async function PATCH(
     if (photoUrl !== undefined) orderUpdates.photoUrl = photoUrl
     if (status !== undefined) orderUpdates.status = status
 
-    let repriced: { previousAmount: number; newAmount: number; balance: number; rateId?: string } | null = null
+    let repriced: { previousAmount: number; newAmount: number; balance: number; rateId?: string; smsTo?: string } | null = null
     let price: PriceBreakdown | undefined
+    const customer = getUser(order.customerId)
+    const smsTo = customer?.phone || order.receiverPhone
 
     // Reprice on the server from the rate table. The customer can never
     // dictate the amount — only the agent's measured weight drives it.
@@ -60,8 +62,11 @@ export async function PATCH(
       orderUpdates.indiaPostRate = price.indiaPostRate
       orderUpdates.margin = price.margin
       if (balance > 0) {
+        // The order now has an outstanding balance again, so it is no longer
+        // fully paid until the customer settles it.
         orderUpdates.balanceDue = balance
         orderUpdates.creditDue = undefined
+        orderUpdates.paymentStatus = 'pending'
       } else if (balance < 0) {
         orderUpdates.creditDue = -balance
         orderUpdates.balanceDue = undefined
@@ -69,7 +74,7 @@ export async function PATCH(
         orderUpdates.balanceDue = undefined
         orderUpdates.creditDue = undefined
       }
-      repriced = { previousAmount: order.amount, newAmount: price.total, balance, rateId: price.rateId }
+      repriced = { previousAmount: order.amount, newAmount: price.total, balance, rateId: price.rateId, smsTo }
     }
 
     const updated = updateOrder(order.id, orderUpdates)
@@ -91,8 +96,7 @@ export async function PATCH(
     // When there is a balance due, send the customer an SMS with a link to
     // pay it on /pay/<orderNumber>. Credits need no payment.
     if (repriced && repriced.balance > 0 && price) {
-      const customer = getUser(order.customerId)
-      const to = customer?.phone || order.receiverPhone
+      const to = smsTo
       const payLink = `/pay/${updated.orderNumber}`
       const message = `Your parcel ${updated.orderNumber} weighed ${Number(actualWeightKg)} kg (charged ${order.chargedWeightKg} kg). New total ₹${price.total}. Balance due ₹${repriced.balance.toFixed(0)}. Pay the balance: ${payLink}`
       if (to) {

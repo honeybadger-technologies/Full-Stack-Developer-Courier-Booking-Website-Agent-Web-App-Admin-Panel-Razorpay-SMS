@@ -30,27 +30,30 @@ export async function POST(req: Request) {
     for (const orderId of orderIds) {
       const order = getOrder(orderId)
       if (!order) return NextResponse.json({ error: `Order not found: ${orderId}` }, { status: 404 })
+      // Every payment is stored against the order id (one key everywhere), so
+      // admin reconciliation matches it regardless of what the caller sent.
+      const resolvedId = order.id
       // Amount due for this order: an outstanding balance takes precedence, else
       // the full order amount when it is not yet paid.
       const due = (order.balanceDue ?? 0) > 0 ? order.balanceDue! : order.amount
       if (due <= 0) {
-        results.push({ orderId, orderNumber: order.orderNumber, amount: 0, paid: false })
+        results.push({ orderId: resolvedId, orderNumber: order.orderNumber, amount: 0, paid: false })
         continue
       }
       // A batch pays each order's full amount due; a single order pays the
       // amount given in the request (defaulting to the full due).
       const amount = orderIds.length > 1 ? due : (Number(body.amount) || due)
       createPayment({
-        orderId,
+        orderId: resolvedId,
         amount,
         method,
         status: 'paid',
         reference,
         recordedBy: user.id,
       })
-      const totalPaid = listPayments(orderId).reduce((s, p) => s + p.amount, 0)
+      const totalPaid = listPayments(resolvedId).reduce((s, p) => s + p.amount, 0)
       const newStatus = totalPaid >= order.amount ? 'paid' : 'partially_paid'
-      updateOrder(orderId, { paymentStatus: newStatus, balanceDue: undefined, creditDue: undefined })
+      updateOrder(resolvedId, { paymentStatus: newStatus, balanceDue: undefined, creditDue: undefined })
       recordNotification({
         channel: 'sms', to: order.receiverPhone, event: SMS_EVENTS.booked,
         message: `Payment of ₹${amount} received for ${order.orderNumber}.`, status: 'sent',
